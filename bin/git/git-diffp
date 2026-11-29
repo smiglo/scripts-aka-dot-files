@@ -11,21 +11,22 @@ if [[ $1 == '@@' ]]; then # {{{
   -s)
     git log --format=%h | head -n 100;;
   *)
-    echo "-b -s -S"
+    echo "-b -s -S -n"
     _git_sha_compl --cur "$cur" +branches +remote-branches +tags;;
   esac
   exit 0
 fi # }}}
 
 rev="HEAD"
-params=
+params=()
 while [[ ! -z $1 ]]; do
   case $1 in
   -s | -S) rev=$2; shift;;
   -b) rev=$2; shift;;
+  -n) params+=( --name-only );;
   --) break;;
-  -*) params+=" $1";;
+  -*) params+=( "$1" );;
   *) [[ ! -e $1 ]] && rev=$1 && shift; break;;
   esac; shift
 done
-git diff $params $rev~..$rev "$@"
+git diff "${params[@]}" $rev~..$rev "$@"

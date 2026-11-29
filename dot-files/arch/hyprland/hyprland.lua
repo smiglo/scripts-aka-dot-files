@@ -8,6 +8,15 @@ local function get_hostname()
     return s and s:match("^%s*(.-)%s*$")
 end
 
+local function file_exists(path)
+    local f = io.open(path, "r")
+    if f then
+        f:close()
+        return true
+    end
+    return false
+end
+
 hl.env("CLUTTER_BACKEND", "wayland")
 hl.env("GDK_BACKEND", "wayland,x11")
 hl.env("SDL_VIDEODRIVER", "wayland")
@@ -40,13 +49,15 @@ end
 
 require("monitors")
 
+local hyprFM_local = os.getenv("HOME") .. "/.local/bin/hyprfm"
 local terminal = "alacritty"
-local fileManager = "nautilus"
+local fileManager = file_exists(hyprFM_local) and hyprFM_local or "nautilus"
 local menu = 'rofi -show combi -modes combi -combi-modes "window,drun" -show-icons'
 local mainMod = "SUPER"
 
 hl.on("hyprland.start", function ()
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
+    hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
     hl.exec_cmd("/usr/bin/gnome-keyring-daemon --start --components=secrets,pkcs11")
     hl.exec_cmd("/usr/lib/hyprpolkitagent/hyprpolkitagent")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
@@ -261,7 +272,7 @@ hl.window_rule({
 
 hl.window_rule({
     match = { class = ".*" },
-    opacity = 0.92,
+    opacity = 1,
 })
 
 hl.window_rule({
@@ -317,3 +328,13 @@ hl.window_rule({
     pseudo = true,
     size = "800 600",
 })
+
+hl.window_rule({
+    name = "hyprfm",
+    match = { class = "dev.hyprfm.HyprFM" },
+    float = true,
+    size = "800 600",
+})
+
+-- Added by hyprmoncfg: its generated monitor rules load last, so nothing before this can override the applied layout.
+do local path = os.getenv("HOME") .. "/.config/hypr/hyprmoncfg-monitors.lua"; local file = io.open(path, "r"); if file then file:close(); dofile(path) end end

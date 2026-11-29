@@ -1,24 +1,31 @@
 #!/usr/bin/env bash
 
 if [[ $1 == '@@' ]]; then # {{{
-  ret="-d --default -f --full"
   case $2 in
-  -d|--default) ret="$(echo ${!GIT_USER_*} | sed 's/GIT_USER_//g')";;
-  -f|--full) ret="";;
+  -d | --default) echo ${!GIT_USER_*} | sed 's/GIT_USER_//g';;
+  -f | --full)    echo "USER-then-EMAIL";;
+  -u | --user)    echo "USER";;
+  -m | --mail)    echo "MAIL";;
+  *)
+    echo "-d --default -f --full -u --user -m  --mail"
+    echo ${!GIT_USER_*} | sed 's/GIT_USER_//g';;
   esac
-  echo $ret
   exit 0
 fi # }}}
 user= name= email= value=
 [[ -z $@ ]] && set -- -d default
 while [[ ! -z $1 ]]; do
   case $1 in
-  -f|--full)
+  -u | --user)
+    shift; name="$1";;
+  -m | --mail)
+    shift; email="$1";;
+  -f | --full)
     shift; name="$1"
     shift; email="$1";;
   *)
     case $1 in
-    -d|--default) shift;;
+    -d | --default) shift;;
     esac
     user=$1
     [[ -z $user ]] && exit 1
@@ -33,4 +40,4 @@ done
 [[ -z "$name" || -z "$email" ]] && echo "GIT user not fully specified ($name <$email>)" && exit 1
 git config user.name  "$name"
 git config user.email "$email"
-echo "User set to ($name <$email>)"
+echo "User set to: $name <$email>"

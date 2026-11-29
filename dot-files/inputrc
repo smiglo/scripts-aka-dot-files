@@ -21,12 +21,13 @@ set skip-completed-text on
 set show-mode-in-prompt on
 # In Bash >= 4.4  # this is also good:  ▸
 set vi-ins-mode-string "\1\e[0;33m\2 \1\e[0m\2"
-set vi-cmd-mode-string "\1\e[0;34m\2✦\1\e[0m\2"
-set emacs-mode-string  "\1\e[0;31m\2✦\1\e[0m\2"
+set vi-cmd-mode-string "\1\e[38;5;208m\2✦\1\e[0m\2"
+set emacs-mode-string  "\1\e[0;34m\2❢\1\e[0m\2"
 # ---
 
 set keymap emacs
-"\C-kV":    vi-editing-mode
+"\C-k\C-b": vi-editing-mode
+"\C-k\C-v": vi-editing-mode
 "\e[1;5C":  forward-word
 "\e[1;5D":  backward-word
 
@@ -46,9 +47,10 @@ set keymap vi-command
 "\C-i":     menu-complete
 "\C-k":     vi-insertion-mode
 "\C-ks":    clear-screen
-"\C-kE":    emacs-editing-mode
+"\C-k\C-b": emacs-editing-mode
 "\C-k\C-k": edit-and-execute-command
 "\C-k\C-l": kill-whole-line
+"\C-k\C-v": vi-editing-mode
 "\C-o":     menu-complete-backward
 "\C-s":     forward-search-history
 "\C-w\C-h": backward-kill-word
@@ -77,10 +79,11 @@ set keymap vi-insert
 "\C-h":     backward-word
 "\C-k":     vi-movement-mode
 "\C-ks":    clear-screen
-"\C-kE":    emacs-editing-mode
+"\C-k\C-b": emacs-editing-mode
 "\C-k\C-h": dynamic-complete-history
 "\C-k\C-k": edit-and-execute-command
 "\C-k\C-l": kill-whole-line
+"\C-k\C-v": vi-movement-mode
 "\C-o":     menu-complete-backward
 "\C-r":     reverse-search-history
 "\C-s":     forward-search-history

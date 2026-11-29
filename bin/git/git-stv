@@ -1,7 +1,15 @@
 #!/usr/bin/env bash
 
 if [[ $1 == '@@' ]]; then # {{{
-  echo "---"
+  echo "@"
+  _git_sha_compl -n 30 --cur "$cur" +branches
   exit 0
 fi # }}}
-git status --short -b "$@" | vim --Fast -
+if [[ -z $@ ]]; then
+  git status --short -b "$@"
+else
+  rev="$1"
+  [[ $rev == '-' ]] && rev="HEAD"
+  git diff $rev~..$rev --name-only
+fi \
+| vim --Fast -

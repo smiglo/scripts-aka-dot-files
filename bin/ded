@@ -7,14 +7,15 @@ _ded() { # @@ # {{{
   if [[ $1 == '@@' ]]; then # {{{
     case $3 in
     -m | --module) [[ -e $dedocDir/docsets ]] && get-file-list --pwd $dedocDir/docsets | sed 's/~.*//' || echo "---";;
-    *) echo "-m --module -e --edit -f --full";;
+    *) echo "-m --module -e --edit -f --full --bat";;
     esac
     return 0
   fi # }}}
-  local module="${DEDOC_MODULE:-cpp}" dedInfoF="$dedocDir/devdocs.info" query= full=false
+  local module="${DEDOC_MODULE:-cpp}" dedInfoF="$dedocDir/devdocs.info" query= full=false useBat=false
   while [[ ! -z $1 ]]; do # {{{
     case $1 in
     -e | --edit) [[ -e $dedInfoF ]] && vim --Fast $dedInfoF; return 0;;
+    --bat) useBat=true;;
     -f | --full) full=true;;
     -m | --module) module=$2; shift;;
     *) query="$@"; shift $#;;
@@ -34,7 +35,7 @@ _ded() { # @@ # {{{
   local r= i= entry= key=
   if [[ ! -e $dedInfoF ]]; then
     (
-      echo "# vim: ft=cpp fdm=marker fdl=0 nolist"
+      echo "// vim: ft=cpp fdm=marker fdl=0 nolist"
       echo
     ) >$dedInfoF
   fi
@@ -55,8 +56,13 @@ _ded() { # @@ # {{{
     case $key in
     ctrl-r) query=; continue;;
     esac
+    export COLUMNS=$(($(tput cols)-10))
     while read i entry; do
-      dedoc ss $module -o $i >$dedInfoF.tmp
+      if $useBat; then
+        dedoc ss $module -o $i >$dedInfoF.tmp
+      else
+        dedoc -c open $module $entry >$dedInfoF.tmp
+      fi
       if ! grep -q "^# $entry #" $dedInfoF; then # {{{
         (
           echo "# $entry # {{{"
@@ -64,7 +70,13 @@ _ded() { # @@ # {{{
           echo "# }}}"
         ) >>$dedInfoF
       fi # }}}
-      $isOut && sed "s/'s/''s/g" "$dedInfoF.tmp" | $BAT_PRG $lang -p
+      if $isOut; then
+        if $useBat; then
+          sed "s/'s/''s/g" "$dedInfoF.tmp" | $BAT_PRG $lang --theme $BAT_THEME -p
+        else
+          less "$dedInfoF.tmp"
+        fi
+      fi
       rm $dedInfoF.tmp
     done <<<"$(echo "$r")"
   done # }}}
