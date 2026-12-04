@@ -136,7 +136,7 @@ while [[ ! -z $1 ]]; do # {{{
   --single) loop=false;;
   --descr) description=$2; shift;;
   --popup) # {{{
-    bell_cmd="tmux-popup --title notifier eval echo \"\$(date +$TIME_FMT): $2\" # @C @-W"; shift
+    bell_cmd="tmux-popup -D --on-side -f --title notifier eval echo \"\$(date +$TIME_FMT): $2\" # @W-"; shift
     bell_cnt=1
     [[ -z $bell_sleep ]] && bell_sleep=0;; # }}}
   --cmd) # {{{

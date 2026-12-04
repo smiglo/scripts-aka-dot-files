@@ -54,7 +54,7 @@ kp-pp() { # {{{
   fi # }}}
   local ppFile="$SCRIPT_PATH/inits/keep-pass/keep-pass-env.sh"
   if [[ -t 1 ]]; then
-    tmux-popup --no-wait --no-show --no-i --title "pp" -E "$ppFile" --impl-pp "$@"
+    tmux-popup -D --title "pp" "$ppFile" --impl-pp "$@"
     clr --hist
   else
     $ppFile --impl-pp "$@"

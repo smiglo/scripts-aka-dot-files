@@ -37,6 +37,8 @@ tm() { # @@ # {{{
       ret+=" --new --pane --env -e --switch --pids --session --is-ssh"
       ret+=" ss se sd sr pa"
       ret+=" m --monitors"
+      ret+=" --pane+pid --pane-sig-f"
+      ret+=" f -f --float"
     else
       case $4 in
       --is-ssh)    ret="--pid";;
@@ -48,6 +50,11 @@ tm() { # @@ # {{{
       --env | -e) # {{{
         ret=" -w -v"
         ret+="$(tmux show-environment -g | awk -F'=' '/^[A-Z].*=/ && !/=\(\)/{print $1}')";; # }}}
+      f | -f | --float) # {{{
+        ret+=" b browse"
+        ret+=" r resize"
+        ret+=" s switch"
+        ret+=" t toggle";; # }}}
       --pane) # {{{
         case $3 in
         \?\?)   ret="$(tmux list-panes -a -F '#T' | while read p; do printf "%q\n" "$p"; done)";;
@@ -144,6 +151,7 @@ tm() { # @@ # {{{
     -p | --path    | \
     -b | --buffers | \
     -e | --env     | \
+    -f | --float   | f | \
     --b-dump       | \
     --b-restore    | \
     --install      | \
@@ -153,6 +161,8 @@ tm() { # @@ # {{{
     --layout       | \
     --pane         | \
     --pids         | \
+    --pane+pid     | \
+    --pane-sig-f   | \
     --new          | \
     --switch       | \
     --session      | \
@@ -163,6 +173,7 @@ tm() { # @@ # {{{
           -p) utils='path';;
           -b) utils='buffers';;
           -e) utils='env';;
+          -f | f) utils='float';;
           l)  utils='layout';;
           ld) utils='l-dump';;
           lr) utils='l-restore';;
@@ -180,6 +191,55 @@ tm() { # @@ # {{{
   [[ ! -z $utils ]] || return 1
   local var= i= buffer_fix='buffer'
   case $utils in # {{{
+  float) # {{{
+    mode=
+    case $1 in
+    b | browse) mode="browse-menu";;
+    r | resize) mode="resize";;
+    s | switch) mode="switch";;
+    t | toggle) mode="toggle";;
+    esac
+    [[ -n $mode ]] || eval $(die "unknown mode")
+    $SCRIPT_PATH/bin/oth/tmux-floating-panes.sh "$mode"
+    return 0;; # }}}
+  pane+pid) # {{{
+    local silent=true
+    while [[ -n $1 ]]; do # {{{
+      case $1 in
+      -v) silent=false;;
+      *) break;;
+      esac; shift
+    done # }}}
+    local pane=$1 pid= pidPane= paneId=
+    read paneId pidPane < <(tmux display-message -t "$pane" -pF '#{pane_id} #{pane_pid}')
+    while true; do # {{{
+      [[ -n $pidPane ]] || eval $(die -s=$silent -b "cannot get pid for '$pane'")
+      if $IS_MAC; then
+        pid="$(pgrep -P $pidPane | head -n1)"
+      else
+        pid="$(ps -g $pidPane -o "pid=" | sed -n 2p)"
+      fi
+      [[ -n $pid ]] || eval $(die -s=$silent -b "cannot get child process of $pidPane in '$pane'")
+      break
+    done # }}}
+    echo "$paneId $pid"
+    [[ -n $pid ]] || return 1
+    return 0;; # }}}
+  pane-sig-f) # {{{
+    local init=false
+    while [[ -n $1 ]]; do # {{{
+      case $1 in
+      --init) init=true;;
+      *) break;;
+      esac; shift
+    done # }}}
+    local paneId="${1:-$TMUX_PANE}"
+    paneId=$(tmux display-message -t "$paneId" -pF '#{pane_id}')
+    [[ -n $paneId ]] || return 1
+    local tmuxNotifF="$TMPDIR/tmux-wait-${paneId#%}"
+    $init && echo -n '' >"$tmuxNotifF"
+    echo "$tmuxNotifF"
+    return 0;; # }}}
   is-ssh) # {{{
     local printPid=false
     while [[ ! -z $1 ]]; do

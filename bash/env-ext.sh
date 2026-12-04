@@ -11,15 +11,19 @@ get-plugins) # {{{
   ret=
   file="$1"; shift
   [[ -n $file ]] || die " file is empty"
-  [[ -e $RUNTIME_PATH/$file ]] && ret+=" $RUNTIME_PATH/$file"
-  inProfiles=
-  for i in $PROFILES_PATH/*; do
-    [[ -e $RUNTIME_PATH/$file.${i##*/} ]] && ret+=" $RUNTIME_PATH/$file.${i##*/}"
-    [[ -e $i/$file ]] && inProfiles+=" $i/$file"
-  done
-  ret+=" $inProfiles"
-  [[ -e $APPS_CFG_PATH/$file ]] && ret+=" $APPS_CFG_PATH/$file"
-  echo "$ret" | xargs
+  gpCacheF="$MEM_KEEP/env-ext-gp--${file//\//%}.cache"
+  if ${RCSTUFF_FORCE:-false} || [[ ! -e $gpCacheF ]]; then
+    [[ -e $RUNTIME_PATH/$file ]] && ret+=" $RUNTIME_PATH/$file"
+    inProfiles=
+    for i in $PROFILES_PATH/*; do
+      [[ -e $RUNTIME_PATH/$file.${i##*/} ]] && ret+=" $RUNTIME_PATH/$file.${i##*/}"
+      [[ -e $i/$file ]] && inProfiles+=" $i/$file"
+    done
+    ret+=" $inProfiles"
+    [[ -e $APPS_CFG_PATH/$file ]] && ret+=" $APPS_CFG_PATH/$file"
+    echo "$ret" >"$gpCacheF"
+  fi
+  cat "$gpCacheF"
   exit 0;; # }}}
 call) # {{{
   all=false

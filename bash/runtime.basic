@@ -17,6 +17,9 @@ export APPS_CFG_PATH=$RUNTIME_PATH/apps
 export PROFILES_PATH="$RUNTIME_PATH/profiles"
 export BASHRC_RUNTIME_PATH="$RUNTIME_PATH/bashrc"
 [[ -h $BASHRC_RUNTIME_PATH && ! -e $BASHRC_RUNTIME_PATH ]] && rm $BASHRC_RUNTIME_PATH
+if $BASHRC_FULL_START; then
+  command mkdir -p $TMP_PATH $TMP_MEM_PATH $MEM_KEEP $TMPDIR $BASHRC_RUNTIME_PATH
+fi
 export BIN_PATH="$HOME/.bin"
 export BASH_PATH="$ENV_PATH/scripts/bash"
 # os-kind # {{{
@@ -73,7 +76,10 @@ if [[ -z $ENV_SNAPSHOT || $ENV_SNAPSHOT == *.main ]]; then # {{{
       else
         envTime="$(/usr/bin/stat -c %W $ENV_SNAPSHOT)"
       fi
-      (( envTime >= bootTime )) || { rm -rf $ENV_SNAPSHOT_PRE.* $BASHRC_RUNTIME_PATH $TMP_MEM_PATH; }
+      if (( envTime < bootTime )); then
+        rm -rf $ENV_SNAPSHOT_PRE.* $BASHRC_RUNTIME_PATH $TMP_MEM_PATH
+        command mkdir -p $TMP_MEM_PATH $MEM_KEEP $BASHRC_RUNTIME_PATH
+      fi
       unset bootTime envTime
     fi # }}}
   fi
@@ -247,9 +253,7 @@ fi # }}}
 if $BASHRC_FULL_START; then # {{{
   [[ -e $RUNTIME_PATH/runtime-pre.mount ]] && source $RUNTIME_PATH/runtime-pre.mount
   command mkdir -p \
-    $TMP_PATH $TMPDIR $TMP_MEM_PATH \
-    $MEM_KEEP \
-    $RUNTIME_PATH $RUNTIME_PATH/tmux-buffers $BASHRC_RUNTIME_PATH \
+    $RUNTIME_PATH $RUNTIME_PATH/tmux-buffers \
     $PROFILES_PATH \
     $APPS_CFG_PATH $APPS_CFG_PATH/vscode \
     $BIN_PATH \

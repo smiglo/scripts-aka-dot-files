@@ -49,7 +49,7 @@ end
 
 require("monitors")
 
-local hyprFM_local = os.getenv("HOME") .. "/.local/bin/hyprfm"
+local hyprFM_local = os.getenv("HOME") .. "/.local/bin/hyprfm__"
 local terminal = "alacritty"
 local fileManager = file_exists(hyprFM_local) and hyprFM_local or "nautilus"
 local menu = 'rofi -show combi -modes combi -combi-modes "window,drun" -show-icons'

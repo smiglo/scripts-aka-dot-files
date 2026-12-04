@@ -6,8 +6,7 @@ if [[ $1 == @@ ]]; then # @@:new # {{{
   --note | -f | -n) echo "@@-f";;
   --tmux) tmux display-message -p -F '#D:#S:#W';;
   *) # {{{
-    echo "-v -h --tmux --show-note-file --cat - --help --enc"
-    [[ $TMUX_VERSION -ge 34 ]] && echo "-l25% -l50% -l75%" || echo "-p25 -p50 -p75"
+    echo "--tmux --show-note-file --cat - --help --enc"
     echo -f -n --note{,-{global,tmux,sharable}}
     echo "-g -s"
     i=
@@ -19,7 +18,7 @@ if [[ $1 == @@ ]]; then # @@:new # {{{
   esac
   exit 0
 fi # }}}
-files= paneId= paramsSplit= res=
+files= paneId= res=
 cmd="vim --fast -p" cmdEnc="vim-enc.sh --from-note" cmdDelim="--"
 fromTmux=false showNoteFilename=false doCat=false encrypted=false
 buffer="$TMP_MEM_PATH/notes-for-$$.txt"
@@ -72,27 +71,15 @@ while [[ ! -z $1 ]]; do # {{{
     done
     $found || die "Note location not found for $1";; # }}}
   --show-note-file) showNoteFilename=true;;
-  -v | -h | -p*)    paramsSplit+="$1 ";;
   -  | --cat)       doCat=true;;
   --tmux) # {{{
-    [[ ! -n $TMUX ]] && exit 1
-    [[ -n $1 ]] || die "Missing source paramter"
     shift
-    [[ -z "$paramsSplit" ]] && paramsSplit="${NOTE_PARAMS_SPLIT:--h -l 50%}"
-    [[ " $paramsSplit " == *\ -v\ * && $(tmux display-message -p -F '#{pane_height}') -lt 16 ]] && paramsSplit="${paramsSplit/-v/-h}"
-    cmd="note --tmux-batch $@"
-    paneId=$(tmux split-window $paramsSplit -P -F '#{pane_id}' "$cmd")
-    [[ ! -z $paneId ]] || exit 1
-    while true; do # {{{
-      res=$(tmux display-message -p -t "$paneId" -F '#{pane_id}' 2>/dev/null)
-      [[ -z $res ]] && break
-      sleep 0.5
-    done # }}}
+    [[ ! -n $TMUX ]] && exit 1
+    tmux-popup -D "note --tmux-batch $@"
     exit 0;; # }}}
   --tmux-batch) # {{{
     shift
     fromTmux=true
-    source ~/.bashrc --do-basic
     noteFile="${NOTE_FILE_TMUX:-$NOTE_FILE}"
     [[ -z $1 ]] && set -- $NOTE_PARAMS_TMUX
     case $1 in
@@ -132,8 +119,6 @@ done # }}}
 [[ -z $noteFile ]] && noteFile="$(find-up.sh notes.md)"
 [[ -z $noteFile ]] && noteFile="$(find-up.sh notes.txt)"
 [[ -z $noteFile ]] && noteFile="$NOTE_FILE"
-[[ -z "$paramsSplit" ]] && paramsSplit="${NOTE_PARAMS_SPLIT:--h -l50%}"
-[[ " $paramsSplit " == *\ -v\ * && $(tmux display-message -p -F '#{pane_height}') -lt 16 ]] && paramsSplit="${paramsSplit/-v/-h}"
 if [[ -z "$noteFile" ]]; then # {{{
   if [[ -n $TMUX ]]; then
     noteFile="$UTILS_PATH/notes.txt"

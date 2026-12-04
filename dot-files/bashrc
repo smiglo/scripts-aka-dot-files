@@ -132,6 +132,7 @@ if $BASHRC_PROFILER; then # {{{
   source ${BASH_PATH:-$HOME/env/scripts/bash}/env.modules/time-tools ""
   export TIME_MEASURE_PREFIX="BASHRC_PROFILER_"
   time-measure -v bashrc_full
+  time-measure -v bashrc_step
 fi # }}}
 if $RCSTUFF_FORCE; then # {{{
   unset $(echo "${!RCSTUFF_*}" | tr ' ' '\n' | command grep "_INSTALLED$" | xargs)
@@ -146,7 +147,7 @@ if [[ -z $BASH_ESSENTIALS_PATH ]]; then
   export BASH_ESSENTIALS_PATH="${BASH_ESSENTIALS_PATH%%/scripts/*}/scripts/bash"
 fi
 source "$BASH_ESSENTIALS_PATH/runtime.basic" ""
-$BASHRC_PROFILER && time-measure -v bashrc_step
+$BASHRC_PROFILER && time-measure -v bashrc_step --msg 'basic'
 export RCSTUFF_IN_BASHRC=true
 bashEssentialsAlways="completion.basic colors essentials"
 [[ -e $HOME/.runtime/essentials.bash ]] && source $HOME/.runtime/essentials.bash ""

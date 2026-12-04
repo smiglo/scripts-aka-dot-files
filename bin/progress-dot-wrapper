@@ -27,6 +27,7 @@ clean-up() { # {{{
   if [[ -n $fileMarker ]]; then
     rm -f $fileMarker
   fi
+  $keepSigF || [[ -z $paneSigF ]] || rm -f "$paneSigF"
   $reportError || exit 0
   exit $exitVal
 } # }}}
@@ -52,6 +53,9 @@ fileMarker=
 step=1.0
 pid=
 pidCmd=
+paneId=
+paneSigF=
+keepSigF=false
 exitVal=0
 silent=false
 
@@ -63,6 +67,7 @@ while [[ ! -z $1 ]]; do # {{{
   --every) cmd_n="1";;
   -f | --file-marker) fileMarker="$2"; shift;;
   --init-p) params+=" $2"; shift;;
+  --keep-sig-f) keepSigF=true;;
   --no-err) reportError=false;;
   --no-info) showInfo=false;;
   -s) silent=true;;
@@ -70,7 +75,8 @@ while [[ ! -z $1 ]]; do # {{{
   --step) step="$2"; shift;;
   -w | --wait) delay="$2"; shift;;
   --pane) # {{{
-    pid=$(after --get-pid $2) || exit 1
+    read paneId pid < <($ENV_SCRIPTS/tmux/tm.sh --pane+pid $2)
+    [[ -n $pid ]] || exit 1
     [[ -z $delay ]] && delay="3h"
     shift;; # }}}
   --pid) # {{{
@@ -79,7 +85,8 @@ while [[ ! -z $1 ]]; do # {{{
     shift;; # }}}
   *) # {{{
     if [[ $1 =~ .*\.[0-9]+$ ]]; then
-      pid=$(after --get-pid $1) || exit 1
+      read paneId pid < <($ENV_SCRIPTS/tmux/tm.sh --pane+pid $1)
+      [[ -n $pid ]] || exit 1
       [[ -z $delay ]] && delay="3h"
     elif [[ $1 =~ ^[0-9]+$ ]] || time2s --is-hms $1; then
       delay="$1"; shift $#
@@ -106,6 +113,7 @@ if [[ ! -z $workerCmd ]]; then # {{{
   workerCmdPid=$!
 fi # }}}
 
+[[ -n $paneId ]] && paneSigF=$($ENV_SCRIPTS/tmux/tm.sh --pane-sig-f --init $paneId)
 trap "clean-up" INT EXIT
 trap "print-remaing" USR1
 
@@ -145,15 +153,24 @@ done # }}}
 
 case $endReason in # {{{
 checkCmd | pidCmd | fileMarker)
-  do-dot --end
-  exitVal=0;;
+  exitVal=0
+  if [[ $endReason == "pidCmd" ]] && [[ -n $paneSigF && -s $paneSigF ]]; then
+    case $(< "$paneSigF") in
+    0) ;;
+    *) exitVal=1;;
+    esac
+  fi
+  case $exitVal in
+  0) do-dot --end;;
+  *) do-dot --end=E;;
+  esac;;
 break)
   do-dot --end=Q
-  exitVal=1;;
+  exitVal=11;;
 timeout)
   do-dot --end=T
   exitVal=10;;
 *)
   do-dot --end=?
-  exitVal=2;;
+  exitVal=12;;
 esac # }}}

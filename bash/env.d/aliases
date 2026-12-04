@@ -65,7 +65,8 @@ export PHISTORY_IGNORED_COMMANDS+=":r:rR"
 alias runx="$ENV_SCRIPTS/small-utils/runx.sh" # @@
 alias show_notifications="$ENV_SCRIPTS/tmux/show-notifications.sh" # @@
 alias tm="$ENV_SCRIPTS/tmux/tm.sh" # @@
-alias tp="tmux-popup" # @@
+alias tp="tmux-popup --on-side"
+complete $COMPLETE_DEFAULT_PARAMS -c tp
 export HISTIGNORE+=":rR"
 # docker-tools # {{{
 if ! $IS_DOCKER; then
@@ -312,6 +313,8 @@ else
     alias cal="cal -m"
   fi
 fi
+
+is-installed -w strace && alias strace='strace -f -s256 -tt -T -yy -q' # -v for structs
 
 # suspend / reboot / shutdown # {{{
 r_s_addCompl=false

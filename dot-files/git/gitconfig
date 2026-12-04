@@ -38,29 +38,30 @@
   ciamm = commit --amend --no-verify
   cf = clang-format
   co = checkout
-  d = diff
-  dff = diff --relative
-  dffc = diffc --relative
-  dffp = diffp --relative
-  dffw = diff --relative --word-diff
+  cp = cherry-pick
+  d  = diff
+  dff   = diff --relative
+  dffc  = diffc --relative
+  dffp  = diffp --relative
+  dffw  = diff --relative --word-diff
   diffc = diff --cached
   d-sbs = -c delta.features=side-by-side diff
   dc    = diffc
   dl    = diff tmp/sync/last
   dp    = diffp
-  f      = fetch
-  fr     = fetchr
-  felo   = "!git fetch local && git fetch origin"
-  i    = info -p
-  info = log --pretty=fuller --date=local -1
-  ll   = log --pretty=date-first --date=relative --graph
-  l    = lgo --fzf -l 'log --pretty=default --date=relative' --this
-  lf   = lgo --fzf
-  l2   = log --pretty=l2 --date=local
-  lg   = log --pretty=default --date=short --graph --decorate-refs-exclude=refs/tags/tmp/sync/*
-  lga  = log --pretty=default --date=short --graph --exclude=refs/remotes/* --decorate-refs-exclude=refs/tags/tmp/sync/* --branches --remotes
-  lgaa = log --pretty=default --date=short --graph --all
-  ld   = log --pretty=date-first --date=short
+  f     = fetch
+  fr    = fetchr
+  felo  = "!git fetch local && git fetch origin"
+  i     = info -p
+  info  = log --pretty=fuller --date=local -1
+  ll    = log --pretty=date-first --date=relative --graph
+  l     = lgo --fzf -l 'log --pretty=default --date=relative' --this
+  lf    = lgo --fzf
+  l2    = log --pretty=l2 --date=local
+  lg    = log --pretty=default --date=short --graph --decorate-refs-exclude=refs/tags/tmp/sync/*
+  lga   = log --pretty=default --date=short --graph --exclude=refs/remotes/* --decorate-refs-exclude=refs/tags/tmp/sync/* --branches --remotes
+  lgaa  = log --pretty=default --date=short --graph --all
+  ld    = log --pretty=date-first --date=short
   lgf   = lgo --fzf -m -      -l 'log --pretty=default --graph --decorate-refs-exclude=refs/tags/tmp/sync/*'
   lgfa  = lgo --fzf -m - -b - -l 'log --pretty=default --graph --exclude=refs/remotes/* --decorate-refs-exclude=refs/tags/tmp/sync/* --branches --remotes'
   lgfaa = lgo --fzf -m - -b - -l 'log --pretty=default --graph --all'
@@ -72,20 +73,20 @@
   mt = mergetool
   pul = push -f local
   pulo = "!git push -f local && git push origin"
-  r = reset
-  rb = rebase
+  r   = reset
+  rb  = rebase
   rbA = rebase --abort
   rbC = rebase --continue
   rbS = rebase --skip
   root = rev-parse --show-toplevel
   rH = !"git tag-sync resetH && git reset --hard"
-  s = stash-toggle
+  s  = stash-toggle
   sh = show -w
   st = status --short -b
   vimdiff = difftool -y -t vimdiff --trust-exit-code
-  vd = vimdiff
+  vd  = vimdiff
   vdp = vimdiff-p
-  wt = worktree
+  wt  = worktree
   # }}}
 [bash] # {{{
   showDirtyState = true

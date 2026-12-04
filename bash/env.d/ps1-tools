@@ -113,6 +113,7 @@ PS1_covertMode() { # {{{
   mode+=' prompt'
   [[ $TERM_ORIG != 'linux' ]] && mode+=' cursor'
   [[ ! -z $EPOCHREALTIME ]] && mode+=" time"
+  [[ -n $TMUX ]] && mode+=' tmux-sig'
   echo "$mode"
 } # }}}
 PS1_adjustPath() { # {{{
@@ -226,12 +227,18 @@ PS1_setter() { # {{{
   fi
   local pwdMode="$(PS1_getPwdMode "${PS1_STATUS/:*}")"
   ! $spaceForTime && [[ $pwdMode == 'pwd-short' ]] &&  (( COLUMNS > 90 )) && spaceForTime=true
-  local modes="time env env-switches user host pwd git jobs split-line hist prompt cursor"
+  local modes="tmux-sig time env env-switches user host pwd git jobs split-line hist prompt cursor"
   local modesCurrent="$(PS1_covertMode "${PS1_STATUS/:*}")"
   for v in $modes; do
     [[ " $modesCurrent " == *" $v "* ]] || { continue; }
     ${PS1_PROFILER:-false} && local tt=${EPOCHREALTIME/[,.]}
     while true; do case $v in
+    tmux-sig) # {{{
+      local tmuxNotifF="$TMPDIR/tmux-wait-${TMUX_PANE#%}"
+      if [[ -n "$TMUX_PANE" && -e "$tmuxNotifF" && ! -s "$tmuxNotifF"  ]]; then
+        echo "$__save_BASH_LAST_ERR" >"$tmuxNotifF"
+        tmux wait-for -S "done_${TMUX_PANE#%}" 2>/dev/null
+      fi;; # }}}
     time) # {{{
       $ps1Nested && break
       local timeV=
@@ -368,6 +375,11 @@ PS1_setter() { # {{{
       else
         $PS1_CFG_ADD_GIT || break
       fi
+      if ( ! ${TMUX_POPUP:-false} && (( COLUMNS > 50 )) ) || ( ${TMUX_POPUP:-false} && (( COLUMNS > 80 )) ); then
+        :
+      else
+        break
+      fi
       local l= statF=$MEM_KEEP/tmux-git
       if ${PS1_CFG_GIT_USE_CACHE:-false} && [[ -e $statF ]]; then
         local gitdir="$(git rev-parse --path-format=absolute --git-dir)"
@@ -403,7 +415,7 @@ PS1_setter() { # {{{
     split-line) # {{{
       $ps1Nested && break
       [[ ${#ps1_dummy} -ge 4 ]] || break
-      if ( ( ${PS1_CFG_ADD_SPLIT:-true} && [[ $LINES -ge $PS1_CFG_LINES_FOR_SPLIT ]] ) || (( ${#ps1_dummy} > PS1_CFG_WIDTH || ${#ps1_dummy} > (COLUMNS - PS1_COLUMNS_MARGIN) )) ); then
+      if ( ( ${PS1_CFG_ADD_SPLIT:-true} && [[ $LINES -ge $PS1_CFG_LINES_FOR_SPLIT ]] ) || ! ${TMUX_POPUP:-false} && (( ${#ps1_dummy} > PS1_CFG_WIDTH || ${#ps1_dummy} > (COLUMNS - PS1_COLUMNS_MARGIN) )) ); then
         PS1_CONVERTER_NEW_LINE=
         if ${PS1_CFG_ADD_NEW_LINE_CHAR:-false} && [[ -z $PS1_CONVERTER_NEW_LINE ]]; then
           PS1_colorFormat PS1_CONVERTER_NEW_LINE - 'new-line' "${PS1_CFG_NEW_LINE:-${UNICODE_EXTRA_CHARS[new-line]} }"
@@ -463,9 +475,9 @@ PS1_setter() { # {{{
 } # }}}
 PS1_env() { # {{{
   local lastErr=$?
-  set +xv
   case $1 in
   --save)
+    set +xv
     __save_BASH_LAST_ERR=$lastErr
     __save_BASH_REMATCH=( "${BASH_REMATCH[@]}" )
     __save_PIPESTATUS=( "${PIPESTATUS[@]}" );;

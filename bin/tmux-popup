@@ -7,7 +7,7 @@ if [[ $1 == '@@' ]]; then # {{{
   case $3 in
   --title) echo "TITLE";;
   --src) echo "@@-d";;
-  *) echo "-E -EE -e -t --title -c CMD --no-wait --no-show --src"
+  *) echo "-E -t --title -c CMD --no-wait --no-show --src --on-side -f --focus -D --capture --no-capture"
     declare -A TMUX_POPUP_CMD
     [[ -e $popupPath/.cmds ]] && source $popupPath/.cmds
     echo "n r ${!TMUX_POPUP_CMD[*]}";;
@@ -19,22 +19,49 @@ fi # }}}
 [[ $TMUX_VERSION -gt 30 ]] || die "tmux >= 3.0 is required (vs $(tmux -V))"
 
 [[ -e $popupPath ]] || mkdir -p $popupPath >/dev/null
-tp=$TMUX_PANE cmd= params= silent=false showCmd=true name= addWait= isInteractive=true srcDir=
+tp=$TMUX_PANE cmd= silent=false showCmd=false name= addWait=false addWaitErr=false srcDir= onSide=false capture=
+isInteractive=true grabFocus=false
+params=() paramsPos=(-x 75% -y 75%) posLoc="center"
 while [[ ! -z $1 ]]; do # {{{
   case $1 in
-  -E) params="$1"; addWait=false;;
-  -EE | -e) params="$1";;
+  -f | --focus) grabFocus=true;;
+  -D) addWait=false; capture=false; showCmd=false;;
+  -E) addWait=false;;
+  -EE) addWaitErr=true;;
   --src) srcDir="$2"; shift;;
   --no-i) isInteractive=false;;
-  -t) tp=$2; shift;;
+  -t) tp=$2; capture=false; shift;;
   -c) shift; cmd="${@:-help}"; shift $#;;
   --title) name="$2"; shift;;
   --no-wait) addWait=false;;
+  --wait) addWait=true;;
   --no-show) showCmd=false;;
+  --show) showCmd=true;;
   --cmd-show) showCmd="$2";;
+  --on-side) onSide=true;;
+  --capture) capture=true;;
+  --no-capture) capture=false;;
   *)  cmd="$@"; shift $#;;
   esac; shift
 done # }}}
+isInteractive=true
+if [[ -z $capture ]]; then
+  [[ ! -t 0 ]] && capture=true || capture=false
+fi
+if $capture; then
+  onSide=true;
+  params+=( -I )
+  cmd=
+fi
+if $onSide; then
+  addWait=false; addWaitErr=true
+fi
+if ( $onSide && [[ ! -z $cmd ]] ) || $capture; then
+  paramsPos=(-x ${TMUX_FLOATING_PANE_MIN_W:-80} -y ${TMUX_FLOATING_PANE_MIN_H:-5})
+  posLoc="top-right"
+  showCmd=false
+  isInteractive=false
+fi
 if [[ ! -z $cmd ]]; then # {{{
   declare -A TMUX_POPUP_CMD
   TMUX_POPUP_CMD[gb]="git backup"
@@ -52,7 +79,6 @@ if [[ ! -z $cmd ]]; then # {{{
   help) # {{{
     name=select
     showCmd=false
-    params="-EE"
     declare -p TMUX_POPUP_CMD >$TMP_MEM_PATH/tmux-popup.sh
     cat <<'EOF' >>$TMP_MEM_PATH/tmux-popup.sh
 err=0
@@ -66,14 +92,21 @@ action="$(echo -e "${list%\\n}" | fzf | awk '{print $1}')"
 [[ ! -z "$action" ]] || exit 255
 c="${TMUX_POPUP_CMD[$action]}"
 if false; then :
-elif [[ $c =~ " # ".*@NW ]]; then addWait=false
+elif [[ $c =~ " # ".*@NW(" "|$) ]]; then addWait=false
+elif [[ $c =~ " # ".*@WE- ]]; then addWait=false; addWaitErr=true; waitTimeout=""
+elif [[ $c =~ " # ".*@WE([0-9]+) ]]; then addWait=false; addWaitErr=true; waitTimeout="-t${BASH_REMATCH[1]}"
+elif [[ $c =~ " # ".*@WE(" "|$) ]]; then addWait=false; addWaitErr=true
 elif [[ $c =~ " # ".*@W- ]]; then addWait=true; waitTimeout=""
 elif [[ $c =~ " # ".*@W([0-9]+) ]]; then addWait=true; waitTimeout="-t${BASH_REMATCH[1]}"
-elif [[ $c =~ " # ".*@W ]]; then addWait=true
+elif [[ $c =~ " # ".*@W(" "|$) ]]; then addWait=true
+fi
+if false; then :
+elif [[ $c =~ " # ".*@NC ]]; then showCmd=false
+elif [[ $c =~ " # ".*@C(" "|$) ]]; then showCmd=true
 fi
 c="${c%% # *}"
 eval "$c" || exit 1
-waitCmd="{ echo; echoe -m popup -n \"press a key...\"; read -s -n1 $waitTimeout; }"
+waitCmd="{ echoe -m popup -n \"press a key...\"; read -s -n1 $waitTimeout; }"
 $addWait && eval $waitCmd
 exit 0
 EOF
@@ -100,15 +133,19 @@ EOF
   [[ $IS_MAC ]] && shell=bash
   [[ -z $addWait ]] && addWait=false
   if false; then :
-  elif [[ $c =~ " # ".*@NW ]]; then addWait=false
+  elif [[ $c =~ " # ".*@NW(" "|$) ]]; then addWait=false
+  elif [[ $c =~ " # ".*@WE- ]]; then addWait=false; addWaitErr=true; waitTimeout=""
+  elif [[ $c =~ " # ".*@WE([0-9]+) ]]; then addWait=false; addWaitErr=true; waitTimeout="-t${BASH_REMATCH[1]}"
+  elif [[ $c =~ " # ".*@WE(" "|$) ]]; then addWait=false; addWaitErr=true
   elif [[ $c =~ " # ".*@W- ]]; then addWait=true; waitTimeout=""
   elif [[ $c =~ " # ".*@W([0-9]+) ]]; then addWait=true; waitTimeout="-t${BASH_REMATCH[1]}"
-  elif [[ $c =~ " # ".*@W ]]; then addWait=true
+  elif [[ $c =~ " # ".*@W(" "|$) ]]; then addWait=true
   fi
   if false; then :
   elif [[ $c =~ " # ".*@NC ]]; then showCmd=false
+  elif [[ $c =~ " # ".*@C(" "|$) ]]; then showCmd=true
   fi
-  waitCmd="{ echo; echoe -m popup -n \"press a key...\"; read -s -n1 $waitTimeout; }"
+  waitCmd="{ echoe -m popup -n \"press a key...\"; read -s -n1 $waitTimeout; }"
   c="${c%% # *}"
   cmd="$shell -i"
   cmd+=" -c '"
@@ -118,34 +155,50 @@ EOF
   *) cmd+="(echoe -m popup \"${showCmd//\"/\\\"}\"; echo; );";;
   esac
   cmd+=" $c; err=\$?;"
-  cmd+=" (( \$err == 0 || \$err == 255 )) || { ( echoe -m popup \"\$(cl err fail)\" ); };"
-  $addWait && cmd+=" (( \$err == 0 )) && $waitCmd;"
+  if $addWait; then
+    cmd+=" (( \$err == 0 || \$err == 255 )) || { ( echoe -m popup \"\$(cl err fail)\" ); };"
+    cmd+=" (( \$err == 0 )) && $waitCmd;"
+  elif $addWaitErr; then
+    cmd+=" (( \$err == 0 )) || $waitCmd;"
+  fi
   cmd+=" (( \$err == 0 || \$err == 255 ));"
   cmd+="'"
-  [[ -z $params ]] && params="-EE"
   silent=true
-else
-  cmd="$TMUX_POPUP_SHELL"
-  [[ -z $params ]] && params="-E"
+elif ! $capture; then
+  cmd="${TMUX_POPUP_SHELL:-bash}"
 fi # }}}
-[[ $params == '-e' ]] && params=
-[[ -n $srcDir ]] || srcDir="$(tmux display-message -t $tp -p -F '#{pane_current_path}')"
+[[ -n $srcDir ]] || srcDir="$(tmux display-message ${tp:+-t $tp} -p -F '#{pane_current_path}')"
 d="$popupPath/mem"
 mkdir -p $TMP_MEM_PATH/${popupPath//\//-} >/dev/null
 [[ -e $d ]] || ln -sf $TMP_MEM_PATH/${popupPath//\//-} $d
 [[ -e $popupPath/notes.txt ]] || touch $popupPath/notes.txt
 [[ -e $d/notes.txt ]] || ln -sf $popupPath/notes.txt $d/notes.txt
 env_src="$(tmux display-message -p -t $tp -F '#{pid}.#{s/^\$//:#{session_id}}.#{window_id}')"
-tmux display-popup -t $tp $params -d "$srcDir" -w 75% -h 75% -T " ${name:-popup} " \
-  -e "TMUX_POPUP=true" \
-  -e "TMUX_POPUP_SILENT=$silent" \
-  -e "ENV_SNAPSHOT_SRC=$env_src" \
-  -e "DISPLAY=$DISPLAY" \
-  -e PS1_CFG_ADD_GIT=true \
-  -e PS1_CFG_ADD_SPLIT=false \
-  -e PS1_CFG_ADD_TIME_CURRENT=false \
-  -e "s=$srcDir" \
-  -e "d=$d" \
-  -e "spane=$TMUX_PANE" \
-  "$cmd"
-exit 0
+if $isInteractive; then
+  params+=(
+    -e PS1_CFG_ADD_GIT=true
+    -e PS1_CFG_ADD_SPLIT=false
+    -e PS1_CFG_ADD_TIME_CURRENT=false
+  )
+fi
+newPaneP=(
+  -t "$tp"
+  -c "$srcDir"
+  "${paramsPos[@]}"
+  -T " ${name:-popup} "
+  -e "TMUX_POPUP=true"
+  -e "TMUX_POPUP_SILENT=$silent"
+  -e "ENV_SNAPSHOT_SRC=$env_src"
+  -e "DISPLAY=$DISPLAY"
+  -e "s=$srcDir"
+  -e "d=$d"
+  -e "spane=$TMUX_PANE"
+)
+if $isInteractive; then
+  tmux new-pane "${newPaneP[@]}" "${params[@]}" "$cmd" \; move-pane -P $posLoc
+else
+  ! $grabFocus && params+=( -d )
+  pane_id="$(tmux new-pane -P -F '#{pane_id}' "${newPaneP[@]}" "${params[@]}" "$cmd")"
+  tmux move-pane -t "$pane_id" -P $posLoc \; set-option -p -t "$pane_id" @float_saved_geom "center"
+fi
+exit $?
