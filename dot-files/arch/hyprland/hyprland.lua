@@ -49,9 +49,9 @@ end
 
 require("monitors")
 
-local hyprFM_local = os.getenv("HOME") .. "/.local/bin/hyprfm"
+local hyprFM = "/usr/bin/hyprfm"
 local terminal = "alacritty"
-local fileManager = file_exists(hyprFM_local) and hyprFM_local or "nautilus"
+local fileManager = file_exists(hyprFM) and hyprFM or "nautilus"
 local menu = 'rofi -show combi -modes combi -combi-modes "window,drun" -show-icons'
 local mainMod = "SUPER"
 
@@ -331,7 +331,7 @@ hl.window_rule({
 
 hl.window_rule({
     name = "hyprfm",
-    match = { class = "dev.hyprfm.HyprFM" },
+    match = { class = "hyprfm" },
     float = true,
     size = "800 600",
 })

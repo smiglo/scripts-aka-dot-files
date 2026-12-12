@@ -2,6 +2,7 @@
 
 if [[ $1 == '@@' ]]; then # {{{
   ret="--all --all-all --env --remote -r --branch -b --skip-backup --do-backup --interactive --reset --no-dots . -"
+  ret+=" $(echo {-,+}{m,modules})"
   args=("$@")
   case ${args[$((${#args[*]}-1))]} in
   -b|--branch) ret="$(git branch | sed 's/^..//')";;
@@ -33,7 +34,8 @@ do-sync() { # {{{
     --no-dots) dots=false;;
     --interactive)    interactive=true;;
     --no-interactive) interactive=false;;
-    --skip-submodules) skipSubmodules=true;;
+    -m | -modules) skipSubmodules=true;;
+    +m | +modules) skipSubmodules=false;;
     --repo) shift; repo=$1;;
     esac
     shift
@@ -46,7 +48,7 @@ do-sync() { # {{{
   fi # }}}
   local remotes="$parRemote origin local _backup-gl _backup-gw _backup-hdd _backup-usb tom _backup"
   local done_remotes= remote
-  local cmd="git sync --do-sync $params --repo $repo --skip-submodules --skip-backup $(! $verbose && echo "--quiet")"
+  local cmd="git sync --do-sync $params --repo $repo -modules --skip-backup $(! $verbose && echo "--quiet")"
   export cmd
   local dir=${PWD/$HOME/~}
   local tLastSync="tLastSync_${repo//-/_}" tLocal="$(git log -1 --format="%cd" --date=unix $parBranch)"
@@ -130,7 +132,7 @@ GIT_REPOS=$(echo "$GIT_REPOS" | tr ' ' '\n' | awk '!($0 in a) {a[$0]; print}' | 
 while [[ ! -z $1 ]]; do # {{{
   case $1 in
   --do-sync)
-    do-sync $params --repo $repo --skip-submodules --skip-backup $(! $verbose && echo "--quiet")
+    do-sync $params --repo $repo -modules --skip-backup $(! $verbose && echo "--quiet")
     exit;;
   --all-all) repos=$GIT_REPOS;;
   --all | --env | -) repos="$BASH_UPDATE_REPOS";;

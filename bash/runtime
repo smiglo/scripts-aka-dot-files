@@ -120,8 +120,8 @@ if [[ -z $BAT_INSTALLED ]]; then
     export BAT_PRG="batcat"
   fi
   if $BAT_INSTALLED; then
-    export BAT_THEM2="zenburn"
-    export BAT_THEME="zenburn"
+    export BAT_THEM2="gruvbox-dark"
+    export BAT_THEME="gruvbox-dark"
     help() {
       "$@" --help 2>&1 | $BAT_PRG -p -l help --theme "$BAT_THEM2"
     }

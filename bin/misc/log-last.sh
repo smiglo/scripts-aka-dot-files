@@ -218,7 +218,7 @@ add_entry() { # {{{
       entry="$(tail -n1 $LOGLAST_FILE)"
       if [[ ! -z $entry ]]; then
         cumulative="$(echo "$entry" | awk '{print $11}')"
-        [[ $cumulative =~ ([0-9]+):([0-9]+) ]] && cumulative=$(( (${BASH_REMATCH[1]}*60 + ${BASH_REMATCH[2]})*60))
+        [[ $cumulative =~ ([0-9]+):([0-9]+) ]] && cumulative=$(( (10#${BASH_REMATCH[1]}*60 + 10#${BASH_REMATCH[2]})*60))
         entryDate="$(echo "$entry" | awk '{print $1}')" && entryDate="${entryDate%:}"
         entryDate="$(date +"%Y-%m-%d" -d "@$(time2s "$entryDate-0000" -o abs-s)")"
       fi

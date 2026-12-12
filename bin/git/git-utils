@@ -5,7 +5,8 @@ if [[ $1 == '@@' ]]; then # {{{
   gitst)
     echo "--backup --new-branches --all --full -v --verbose --verbose-full --interactive";;
   backup)
-    echo "--all --all-br --tags --force --full -ff -v --verbose";;
+    echo "--all --all-br --tags --force --full -ff -v --verbose"
+    echo {-,+}{m,modules};;
   *)
     echo "backup check-repo git-dir gitst";;
   esac
@@ -23,7 +24,7 @@ add-spaces() { # {{{
   return 0
 } # }}}
 get-main-remotes() { # {{{
-  echo "origin|_backup.*|local"
+  echo "origin|_backup.*|local|gh-sync"
   return 0
 } # }}}
 check-repo() { # {{{
@@ -132,7 +133,7 @@ check-repo() { # {{{
 backup() { # {{{
   local repos=$PWD
   local checkFull=false
-  local skipSubmodules=false
+  local skipSubmodules=true
   local params_main= param_force="--force-with-lease"
   local verbose=false
   [[ -z $1 ]] && set -- $(git config --get utils.backup-switches || true)
@@ -142,7 +143,8 @@ backup() { # {{{
     --full)   checkFull=true;;
     --all-br) params_main+=" --all";;
     -ff)      checkFull=true; params_main+=" $param_force";;
-    --skip-submodules) skipSubmodules=true;;
+    -m | -modules) skipSubmodules=true;;
+    +m | +modules) skipSubmodules=false;;
     -v | --verbose) verbose=true;;
     *)        params_main+=" $1";;
     esac
@@ -183,7 +185,7 @@ backup() { # {{{
 
     (
       unset -f $(declare -F | awk '{print $3}')
-      ! $skipSubmodules && git submodule --quiet foreach "git utils backup --skip-submodules $sub_params"
+      ! $skipSubmodules && git submodule --quiet foreach "git utils backup -modules $sub_params"
     )
 
     $verbose && echo -e "[${CGreen}${repo/$HOME/~}${COff}]"
@@ -225,7 +227,7 @@ backup() { # {{{
       *) ex_params="$param_force";;
       esac
       case $r in
-      origin|_backup*|local|tom) # {{{
+      origin|_backup*|local|tom|gh-sync) # {{{
         if ! $verbose; then
           ! $repo_printed && echo -e "${CBlue}${repo/$HOME/\~}${COff}" && repo_printed=true
         fi
@@ -245,10 +247,17 @@ backup() { # {{{
         tom) # {{{
           st=$(mnt.sh --silent -D gh -r "$git_cmd $ex_params tom" 2>&1)
           err=$? ;; # }}}
+        gh-sync) # {{{
+          if is-installed gl-sync-to-gh; then
+            gl-sync-to-gh >/dev/null
+            err=$?
+          else
+            err=1
+          fi;; # }}}
         esac
-        progress --unmark --err=$err
-        ;; # }}}
-      *) $verbose && echo "     $r: ${CGold}skipped${COff}";;
+          progress --unmark --err=$err;; # }}}
+      *) # {{{
+        $verbose && echo "     $r: ${CGold}skipped${COff}";; # }}}
       esac
     done # }}}
     if ! $skipSubmodules; then

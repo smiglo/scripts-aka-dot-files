@@ -73,4 +73,4 @@ params+=(
   --check-cmd "$cmd"
 )
 
-exec progress-dot-wrapper "${params[@]}" $delay
+tmux-popup --on-side progress-dot-wrapper "${params[@]}" $delay

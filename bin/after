@@ -6,6 +6,7 @@ if [[ $1 == '@@' ]]; then # {{{
   -d | --delay) echo "1 30 1m 5m 1h";;
   --pane) echo "PANE";;
   --pid) echo "PID";;
+  -w | --wait) echo "PANE";;
   *) compl-get-args <$0;;
   esac
   exit 0
@@ -23,48 +24,91 @@ get-pid-from-pane() { # {{{
   [[ -n $pid ]] || eval $(die -s=$silent -r "cannot get child process of $pidPane in '$pane'")
   echo "$pid"
 } # }}}
+print-time() { # {{{
+  echo "$((EPOCHSECONDS - t_start))"
+}; export -f print-time # }}}
 
 import-module time-tools
 
 pid=
+paneId=
+paneSigF=
+keepSigF=false
 delay=1
 mustExist=false
 silent=true
+tmP=()
+checkErr=true
 while [[ ! -z $1 ]]; do # {{{
   case $1 in
+  --ignore-exit-code)
+    checkErr=false;;
   -d | --delay) # {{{
     delay=$2;
     shift;; # }}}
   --must-exist) # {{{
     mustExist=true;; # }}}
-  --get-pid) # {{{
-    get-pid-from-pane ${2:-.1} || exit 1
-    exit 0;; # }}}
+  --keep-sig-f) # {{{
+    keepSigF=true;; # }}}
   --pane) # {{{
-    pid=$(get-pid-from-pane $2) || pid=-1
+    read paneId pid < <($ENV_SCRIPTS/tmux/tm.sh --pane+pid "${tmP[@]}" ${2:-.1})
+    [[ -n $pid ]] || pid=-1
     shift;; # }}}
   --pid) # {{{
     pid="$2"; shift;; # }}}
+  -w | --wait) # {{{
+    pane=${2:-.1}
+    shift
+    while true; do
+      read paneId pid < <($ENV_SCRIPTS/tmux/tm.sh --pane+pid "${tmP[@]}" $pane)
+      [[ -n $pid ]] && break
+      read -sn1 -t0.5 k </dev/tty && case ${k,,} in
+      q) exit 1;;
+      '') pid=-1; break;;
+      esac
+    done;; # }}}
   -v) # {{{
-    silent=false;; # }}}
+    silent=false; tmpP+=( -v );; # }}}
   *) # {{{
     [[ -z $pid ]] || break
-    pid=$(get-pid-from-pane $1) || pid=-1;; # }}}
+    read paneId pid < <($ENV_SCRIPTS/tmux/tm.sh --pane+pid "${tmP[@]}" ${1:-.1})
+    [[ -n $pid ]] || pid=-1;; # }}}
   esac; shift
 done # }}}
 delay=$(time2s $delay -o s)
+t_start=$EPOCHSECONDS
+trap "print-time" USR1
 
-(( pid > 0 )) || ! $mustExist || exit 1
-if [[ -n $pid ]] && (( pid > 0 )); then # {{{
+if (( pid > 0 )); then
+  $checkErr && [[ -n $paneId ]] && paneSigF=$($ENV_SCRIPTS/tmux/tm.sh --pane-sig-f --init $paneId)
+else
+  ! $mustExist || exit 1
+fi
+
+keyInterrupted=false
+if (( pid > 0 )); then # {{{
   if $IS_MAC; then
     pidCmd="ps xa -o pid= | grep -q '^\s*${pid}$'"
   else
     pidCmd="pgrep --quiet -p $pid"
   fi
   while eval "$pidCmd" >/dev/null 2>&1; do
-    sleep $delay
+    if read -sn1 -t $delay key >&2 </dev/tty; then
+      echo >&2
+      case ${key,} in
+      q) keyInterrupted=true; break;;
+      esac
+    fi
   done
 fi # }}}
 
-(( $# )) || exit 0
-exec "$@"
+exitVal=0
+if ! $keyInterrupted && $checkErr && [[ -n $paneSigF && -s $paneSigF ]]; then # {{{
+  exitVal=$(< "$paneSigF")
+fi # }}}
+$keepSigF || [[ -z $paneSigF ]] || rm -f "$paneSigF"
+$keyInterrupted && exit 11
+if (( $# )) && ( [[ $exitVal == 0 ]] || ! $checkErr ); then
+  exec "$@"
+fi
+exit $exitVal

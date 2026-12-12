@@ -90,7 +90,8 @@ brun-brun() { # @@:new # {{{
     --check-files) echo "@@-f";;
     *)
       if [[ $cur == -* ]]; then
-        echo "-- -V -G -R -r -l --conf -c --run --no-run --loop --check-files -s -v --clang --no-clear"
+        echo "-- -V -G -R -r -l --conf -c --run --no-run --loop --check-files -s -v  --no-clear"
+        echo "--clang --gcc --g++ clang++"
         echo "-lpthread"
       fi
       echo "$(get-file-list '*.c') $(get-file-list '*.cpp') $(get-file-list '*.sh')"
@@ -99,7 +100,8 @@ brun-brun() { # @@:new # {{{
     return 0
   fi # }}}
   $isOk || eval $(die "no brun support")
-  local f= p= o= clangCmd="clang++ $CLANGPP_PARAMS $CLANG_PARAMS_COMMON $CLANG_PARAMS_W" run=true compile=true new_params= args= s= loop=false loop_delay=${BRUN_LOOP_DELAY:-2} key= modTime= sum= err= autoClear=true
+  local f= p= o= run=true compile=true new_params= args= s= loop=false loop_delay=${BRUN_LOOP_DELAY:-2} key= modTime= sum= err= autoClear=true
+  local compiler= compilerP=
   local valgrind=false gdb=false verbose=true
   local filesToCheck="$BRUN_CHECK_FILES"
   case $@ in # {{{
@@ -123,7 +125,7 @@ brun-brun() { # @@:new # {{{
     -l | --loop)   loop=true;;&
     --check-files) filesToCheck="$2"; shift;;&
     --no-clear)    autoClear=false;;&
-    -lpthread)     clangCmd+=" -lpthread";;
+    -lpthread)     compilerP+=" -lpthread";;
     -q | -v | -V | -G | -R | -c | --no-run | -r | --run | -lpthread) # {{{
       s+=" $1";& # }}}
     -l | --loop | --check-files | --no-clear) # {{{
@@ -139,7 +141,10 @@ brun-brun() { # @@:new # {{{
       brun $@
       return $?
       ;; # }}}
-    --clang) clangCmd="clang $CLANG_PARAMS $CLANG_PARAMS_COMMON $CLANG_PARAMS_W";;
+    --gcc) compiler="gcc";;
+    --g++) compiler="g++";;
+    --clang) compiler="clang";;
+    --clang++) compiler="clang++";;
     # }}}
     *.c | *.cpp | *.sh) # {{{
       if [[ -z $f ]]; then
@@ -164,12 +169,21 @@ brun-brun() { # @@:new # {{{
     esac # }}}
     shift
   done # }}}
+  compiler=${compiler:-${BRUN_C_COMPILER:-clang++}}
   if [[ -z $f ]]; then # {{{
-    local f="$(get-file-list -t -1 '*.cpp')"
-    local fC="$(get-file-list -t -1 '*.c')"
-    if [[ ! -z $fC ]]; then
-      [[ -z $f || $(file-stat $fC) -gt $(file-stat $f) ]] && f=$fC
-    fi
+    local f=
+    case $compiler in # {{{
+    *++)
+      f="$(get-file-list -t -1 '*.cpp')";;
+    '')
+      f="$(get-file-list -t -1 '*.cpp')"
+      fC="$(get-file-list -t -1 '*.c')"
+      if [[ -n $fC ]]; then
+        [[ -z $f || $(file-stat $fC) -gt $(file-stat $f) ]] && f=$fC
+      fi;;
+    *)
+      f="$(get-file-list -t -1 '*.c')";;
+    esac # }}}
     [[ -z $f ]] && eval $(die "No file was found")
     progress --msg "Auto chosen file [$f] proceed?" --key --dots --cnt 40 || return 0
     new_params+=" $f"
@@ -178,17 +192,20 @@ brun-brun() { # @@:new # {{{
   [[ ! -z $new_params ]] && export BRUN_PARAMS="$new_params"
   [[ -z $filesToCheck ]] && filesToCheck="$f"
   [[ -z "$COff" ]] && source $BASH_PATH/colors
+  local compileCmd=
   if [[ "$f" == *".sh" ]]; then
     o="${f/.\/}"
-    clangCmd="$SHELL"
+    compileCmd="$SHELL"
     compile=false
     run=true
     loop=true
   else
+    case $compiler in
+    *++) compileCmd="$compiler ${BRUN_CPP_PARAMS:-$GCC_CPP_PARAMS $GCC_PARAMS_COMMON $GCC_PARAMS_W} $compilerP";;
+    *)   compileCmd="$compiler ${BRUN_C_PARAMS:-$GCC_C_PARAMS $GCC_PARAMS_COMMON $GCC_PARAMS_W} $compilerP";;
+    esac
     if $gdb; then
-      local gdb_params="${BRUN_GDB_PARAMS}"
-      [[ -z $gdb_params ]] && gdb_params="-O0 -g -ggdb3 -gdwarf-5"
-      clangCmd+=" $gdb_params"
+      compileCmd+=" ${BRUN_GDB_PARAMS:--O0 -g -ggdb3 -gdwarf-5}"
     fi
     if [[ ! " $p " =~ \ -o\ +([^ ]+)\  ]]; then # {{{
       o="${f%.*}.out"
@@ -201,10 +218,10 @@ brun-brun() { # @@:new # {{{
         run=false;;
       esac
     fi # }}}
-    [[ $f == *.c && $clangCmd == *clang++* ]] && clangCmd+=" -Wno-deprecated"
+    [[ $f == *.c && $compileCmd =~ ^(clang|gcc)\+\+\  ]] && compileCmd+=" -Wno-deprecated"
   fi
   $loop && compile=true && run=true && modTime="$(stat -c %Y $filesToCheck 2>/dev/null)" && sum="$(sha1sum $filesToCheck 2>/dev/null)"
-  set-title "$(echo "${clangCmd/command }" | sed -e 's/-W[^ ]*//g' -e 's/  \+/ /g' -e 's/ $//') ${f# } ${p# }"
+  set-title "$(echo "${compileCmd/command }" | sed -e 's/-W[^ ]*//g' -e 's/  \+/ /g' -e 's/ $//') ${f# } ${p# }"
   local progr_colors=($CYellow $CPurple $CBlue   $CGreen ) progr_i=0 doClear=false
   local   msg_colors=($CBlue   $CGreen  $CYellow $CPurple)
   while true; do # {{{
@@ -219,9 +236,9 @@ brun-brun() { # @@:new # {{{
     $run && [[ ! -e $o ]] && compile=true
     if ${compile:-false} && [[ "$f" != *".sh" ]]; then # {{{
       echoe $verbose -m brun "# Compiling as"
-      echoe $verbose -m brun "\$ $(echo "${clangCmd/command }" | sed -e 's/  \+/ /g' -e 's/ $//') ${f# } ${p# }"
+      echoe $verbose -m brun "\$ $(echo "${compileCmd/command }" | sed -e 's/  \+/ /g' -e 's/ $//') ${f# } ${p# }"
       rm -f $o
-      exec-verbose false $clangCmd $f $p
+      exec-verbose false $compileCmd $f $p
       err=$?
     fi # }}}
     if $run && [[ $err == 0 ]]; then # {{{

@@ -65,7 +65,8 @@ export PHISTORY_IGNORED_COMMANDS+=":r:rR"
 alias runx="$ENV_SCRIPTS/small-utils/runx.sh" # @@
 alias show_notifications="$ENV_SCRIPTS/tmux/show-notifications.sh" # @@
 alias tm="$ENV_SCRIPTS/tmux/tm.sh" # @@
-alias tp="tmux-popup" # @@
+alias tp="tmux-popup --on-side"
+complete $COMPLETE_DEFAULT_PARAMS -c tp
 export HISTIGNORE+=":rR"
 # docker-tools # {{{
 if ! $IS_DOCKER; then
@@ -74,7 +75,10 @@ if ! $IS_DOCKER; then
   compl-add doc
 else
   alias snapshot="$ENV_SCRIPTS/docker-tools/snapshot.sh"
-  alias doc="echoe -m doc 'available on host'"
+  doc() {
+    [[ $1 == '@@' ]] && { echo "available-on-host"; return; }
+    echoe -m doc 'available on host'
+  }
   compl-add snapshot
 fi
 # }}}
@@ -194,8 +198,10 @@ else # {{{
   alias diff='diff -u --suppress-common-lines'
   alias diff-sbs='diff -y --suppress-common-lines'
 fi # }}}
-alias clang='clang $CLANG_PARAMS $CLANG_PARAMS_COMMON $CLANG_PARAMS_W'
-alias clang++='clang++ $CLANGPP_PARAMS $CLANG_PARAMS_COMMON $CLANG_PARAMS_W'
+alias clang='clang $GCC_C_PARAMS $GCC_PARAMS_COMMON $GCC_PARAMS_W'
+alias clang++='clang++ $GCC_CPP_PARAMS $GCC_PARAMS_COMMON $GCC_PARAMS_W'
+alias gcc='gcc $GCC_C_PARAMS $GCC_PARAMS_COMMON $GCC_PARAMS_W'
+alias g++='g++ $GCC_CPP_PARAMS $GCC_PARAMS_COMMON $GCC_PARAMS_W'
 alias scp="scp ${SCP_PARAMS:--r}"
 
 if is-installed -w lolcat; then # {{{
@@ -312,6 +318,8 @@ else
     alias cal="cal -m"
   fi
 fi
+
+is-installed -w strace && alias strace='strace -f -s256 -tt -T -yy -q' # -v for structs
 
 # suspend / reboot / shutdown # {{{
 r_s_addCompl=false

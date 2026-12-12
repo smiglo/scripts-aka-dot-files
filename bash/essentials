@@ -148,19 +148,19 @@ die() { # {{{
     esac; shift
   done # }}}
   [[ $1 =~ ^[0-9]+$ ]] && retVal=$1 && shift
-  if [[ $# -ge 2 ]]; then # {{{
-    module="$1"; shift # }}}
-  else # {{{
-    case $0 in
-    bash | -bash) module=${BASH_SOURCE[1]##*/};;
-    *)            module=${0##*/};;
-    esac
-  fi # }}}
-  case $module in # {{{
-  *.sh)   module=${module%.sh};;
-  *.bash) module=${module%.bash};;
-  esac # }}}
   if ! $silent; then # {{{
+    if (( $# >= 2 )); then # {{{
+      module="$1"; shift # }}}
+    elif [[ -z $module ]]; then # {{{
+      case $0 in
+      bash | -bash) module=${BASH_SOURCE[1]##*/};;
+      *)            module=${0##*/};;
+      esac
+    fi # }}}
+    case $module in # {{{
+    *.sh)   module=${module%.sh};;
+    *.bash) module=${module%.bash};;
+    esac # }}}
     if [[ ! -z $1 ]]; then
       echoe $colorParam -m ${module:--} "$@"
     else
