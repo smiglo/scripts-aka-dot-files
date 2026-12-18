@@ -266,7 +266,7 @@ ssh_tmux_sb_worker() { # {{{
   local lines="$(echo "$w" | wc -l)"
   echo "$w" | grep -q "^root" && isRoot=true
   local weAreOverSSH=false
-  $ENV_SCRIPTS/tmux/tm.sh --is-ssh && weAreOverSSH=true
+  $SCRIPT_PATH/bin/tmux/tm.sh --is-ssh && weAreOverSSH=true
   if ! $IS_MAC && [[ $lines -gt 1 ]] && ! $weAreOverSSH; then
     w="$(echo "$w" | cut -c19- | grep -v "^$d")"
     if [[ ! -z $w ]]; then

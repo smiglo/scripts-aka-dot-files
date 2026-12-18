@@ -51,7 +51,7 @@ while [[ ! -z $1 ]]; do # {{{
   --keep-sig-f) # {{{
     keepSigF=true;; # }}}
   --pane) # {{{
-    read paneId pid < <($ENV_SCRIPTS/tmux/tm.sh --pane+pid "${tmP[@]}" ${2:-.1})
+    read paneId pid < <($SCRIPT_PATH/bin/tmux/tm.sh --pane+pid "${tmP[@]}" ${2:-.1})
     [[ -n $pid ]] || pid=-1
     shift;; # }}}
   --pid) # {{{
@@ -60,7 +60,7 @@ while [[ ! -z $1 ]]; do # {{{
     pane=${2:-.1}
     shift
     while true; do
-      read paneId pid < <($ENV_SCRIPTS/tmux/tm.sh --pane+pid "${tmP[@]}" $pane)
+      read paneId pid < <($SCRIPT_PATH/bin/tmux/tm.sh --pane+pid "${tmP[@]}" $pane)
       [[ -n $pid ]] && break
       read -sn1 -t0.5 k </dev/tty && case ${k,,} in
       q) exit 1;;
@@ -71,7 +71,7 @@ while [[ ! -z $1 ]]; do # {{{
     silent=false; tmpP+=( -v );; # }}}
   *) # {{{
     [[ -z $pid ]] || break
-    read paneId pid < <($ENV_SCRIPTS/tmux/tm.sh --pane+pid "${tmP[@]}" ${1:-.1})
+    read paneId pid < <($SCRIPT_PATH/bin/tmux/tm.sh --pane+pid "${tmP[@]}" ${1:-.1})
     [[ -n $pid ]] || pid=-1;; # }}}
   esac; shift
 done # }}}
@@ -80,7 +80,7 @@ t_start=$EPOCHSECONDS
 trap "print-time" USR1
 
 if (( pid > 0 )); then
-  $checkErr && [[ -n $paneId ]] && paneSigF=$($ENV_SCRIPTS/tmux/tm.sh --pane-sig-f --init $paneId)
+  $checkErr && [[ -n $paneId ]] && paneSigF=$($SCRIPT_PATH/bin/tmux/tm.sh --pane-sig-f --init $paneId)
 else
   ! $mustExist || exit 1
 fi

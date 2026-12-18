@@ -75,7 +75,7 @@ resize) # {{{
 toggle) # {{{
   pane-info $pane_id
   if [[ $is_float != 1 ]]; then
-    $SCRIPT_PATH/bin/oth/tmux-floating-panes.sh switch
+    $SCRIPT_PATH/bin/tmux/tmux-floating-panes.sh switch
     exit 0
   fi
   saved_geom="$(get-saved)"
@@ -138,7 +138,7 @@ switch) # {{{
 browse-menu) # {{{
   pane-info $pane_id
   if [[ $is_float == 1 ]]; then
-    $SCRIPT_PATH/bin/oth/tmux-floating-panes.sh toggle
+    $SCRIPT_PATH/bin/tmux/tmux-floating-panes.sh toggle
     exit 0
   fi
   menu_args=()
@@ -162,7 +162,7 @@ browse-menu) # {{{
     (( ++idx ))
     action="select-pane -t $pane_id"
     if [[ -n "$saved_geom" ]]; then
-      action+=" ; run-shell \"$SCRIPT_PATH/bin/oth/tmux-floating-panes.sh toggle $pane_id\""
+      action+=" ; run-shell \"$SCRIPT_PATH/bin/tmux/tmux-floating-panes.sh toggle $pane_id\""
     fi
     menu_args+=( "$label" "$key" "$action" )
   done < <(

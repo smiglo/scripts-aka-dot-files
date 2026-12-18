@@ -147,7 +147,7 @@ if [[ -z $1 ]]; then # {{{
       set -- --session --save
     fi
   else
-    pgrep tmux >/dev/null 2>&1 || tmux ls >/dev/null 2>&1 || tmux-startup.sh
+    pgrep tmux >/dev/null 2>&1 || tmux ls >/dev/null 2>&1 || $SCRIPT_PATH/bin/tmux/tmux-startup.sh
     $0 monitors
     set -- attach
   fi
@@ -437,7 +437,7 @@ float) # {{{
   t | toggle) mode="toggle";;
   esac; shift
   [[ -n $mode ]] || die "unknown mode"
-  $SCRIPT_PATH/bin/oth/tmux-floating-panes.sh "$mode" "$@";; # }}}
+  $SCRIPT_PATH/bin/tmux/tmux-floating-panes.sh "$mode" "$@";; # }}}
 install) # {{{
   [[ -n $TMUX ]] || exit 1
   tmux run-shell "~/.tmux/plugins/tpm/scripts/update_plugin_prompt.sh";; # }}}

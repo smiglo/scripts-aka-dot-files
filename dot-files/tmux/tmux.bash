@@ -501,7 +501,7 @@ status_left_extra() { # {{{
     esac
     shift
   done # }}}
-  $ENV_SCRIPTS/tmux/tm.sh --is-ssh && overSSH=true
+  $SCRIPT_PATH/bin/tmux/tm.sh --is-ssh && overSSH=true
   if $checkSSH; then
     $overSSH && printf "%b" "$(getIcon ssh)"
     return 0
@@ -553,7 +553,7 @@ set_title_extra() { # {{{
   fi
   if (( EPOCHSECONDS - ts >= 120 )) && ${TMUX_STATUS_LEFT_CHECK_SSH:-true}; then
     ts=$EPOCHSECONDS
-    if $ENV_SCRIPTS/tmux/tm.sh --is-ssh; then
+    if $SCRIPT_PATH/bin/tmux/tm.sh --is-ssh; then
       isSsh=true
       [[ -n $sshIcon ]] || sshIcon=$(getIcon ssh)
     fi
@@ -601,7 +601,7 @@ plugins() { # {{{
     cnt="$(($cnt+1))"
   done
   tmux set -qg @fingers-key "f"
-  tmux set -qg @fingers-ctrl-action "cat - | $SCRIPT_PATH/bin/oth/tmux-xclip --put"
+  tmux set -qg @fingers-ctrl-action "cat - | $SCRIPT_PATH/bin/tmux/tmux-xclip --put"
   tmux run-shell ~/.tmux/plugins/tpm/tpm
 } # }}}
 select_marked_pane() { # @@ # {{{

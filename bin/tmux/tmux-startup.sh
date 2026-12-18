@@ -75,11 +75,11 @@ run() { # {{{
     [[ -z $current ]] && current=$(tmux display-message -p -t $TMUX_PANE -F '#S:#I.#P')
     case $cmd in
     layout-restore) # {{{
-      cmd="$ENV_SCRIPTS/tmux/tm.sh --session --restore -w";; # }}}
+      cmd="$SCRIPT_PATH/bin/tmux/tm.sh --session --restore -w";; # }}}
     layout | layout-default) # {{{
       local params="-w"
       [[ "$cmd" == 'layout-default' ]] && params="-wd"
-      cmd="$ENV_SCRIPTS/tmux/tm.sh --l-restore $@ $params || true";; # }}}
+      cmd="$SCRIPT_PATH/bin/tmux/tm.sh --l-restore $@ $params || true";; # }}}
     esac
     shift $#;; # }}}
   command | exec | \
@@ -90,9 +90,9 @@ run() { # {{{
   [[ -n $@ ]] && cmd+=" $@"
   $hide && cmd=" $cmd"
   $clear_after && cmd="$cmd; clr --scr --reset --hist"
-  [[ ! -z $current ]] && $ENV_SCRIPTS/tmux/tm.sh --switch $s
+  [[ ! -z $current ]] && $SCRIPT_PATH/bin/tmux/tm.sh --switch $s
   tmux send-key -t $s -l "$cmd"
-  [[ ! -z $current ]] && $ENV_SCRIPTS/tmux/tm.sh --switch $current
+  [[ ! -z $current ]] && $SCRIPT_PATH/bin/tmux/tm.sh --switch $current
   return 0
 } # }}}
 run_mc() { # {{{
@@ -215,7 +215,7 @@ initFromEnv() { # {{{
         new-window -t $sessionName:$w $([[ ! -z $t ]] && echo "-n $t") -d -c "$p" \; \
         set-option -t $sessionName:$w -w @locked_title 1
     fi
-    if $ENV_SCRIPTS/tmux/tm.sh --l-restore --check "$p" "$t"; then
+    if $SCRIPT_PATH/bin/tmux/tm.sh --l-restore --check "$p" "$t"; then
       run $sessionName:$w.1 "layout"
     else
       # Preconfigured Splits # {{{

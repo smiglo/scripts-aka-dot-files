@@ -27,6 +27,10 @@ clean-up() { # {{{
   if [[ -n $fileMarker ]]; then
     rm -f $fileMarker
   fi
+  if $headerMode; then
+    printf '\e[r'
+    printf '\e[999;1H'
+  fi
   $keepSigF || [[ -z $paneSigF ]] || rm -f "$paneSigF"
   $reportError || exit 0
   exit $exitVal
@@ -49,6 +53,7 @@ cmd_n=10
 params="-r 6 --align"
 reportError=true
 showInfo=true
+headerMode=${TMUX_POPUP:-false}
 fileMarker=
 step=1.0
 pid=
@@ -72,10 +77,11 @@ while [[ ! -z $1 ]]; do # {{{
   --no-info) showInfo=false;;
   -s) silent=true;;
   -ss) silent=true; showInfo=false;;
+  -h | --header) $headerMode && headerMode=false || headerMode=true;;
   --step) step="$2"; shift;;
   -w | --wait) delay="$2"; shift;;
   --pane) # {{{
-    read paneId pid < <($ENV_SCRIPTS/tmux/tm.sh --pane+pid $2)
+    read paneId pid < <($SCRIPT_PATH/bin/tmux/tm.sh --pane+pid $2)
     [[ -n $pid ]] || exit 1
     [[ -z $delay ]] && delay="3h"
     shift;; # }}}
@@ -85,13 +91,13 @@ while [[ ! -z $1 ]]; do # {{{
     shift;; # }}}
   *) # {{{
     if [[ $1 =~ .*\.[0-9]+$ ]]; then
-      read paneId pid < <($ENV_SCRIPTS/tmux/tm.sh --pane+pid $1)
+      read paneId pid < <($SCRIPT_PATH/bin/tmux/tm.sh --pane+pid $1)
       [[ -n $pid ]] || exit 1
       [[ -z $delay ]] && delay="3h"
     elif [[ $1 =~ ^[0-9]+$ ]] || time2s --is-hms $1; then
       delay="$1"; shift $#
     else
-      pid=$($ENV_SCRIPTS/tmux/tm.sh --pids -a | awk '$3 ~ /^'"$1"'/ {print $1}' | head -n1)
+      pid=$($SCRIPT_PATH/bin/tmux/tm.sh --pids -a | awk '$3 ~ /^'"$1"'/ {print $1}' | head -n1)
       [[ -n $pid ]] || die "cannot find running command '^$1'"
       [[ -z $delay ]] && delay="3h"
     fi;; # }}}
@@ -117,13 +123,22 @@ if [[ ! -z $workerCmd ]]; then # {{{
   workerCmdPid=$!
 fi # }}}
 
-[[ -n $paneId ]] && paneSigF=$($ENV_SCRIPTS/tmux/tm.sh --pane-sig-f --init $paneId)
+[[ -n $paneId ]] && paneSigF=$($SCRIPT_PATH/bin/tmux/tm.sh --pane-sig-f --init $paneId)
 trap "clean-up" INT EXIT
 trap "print-remaing" USR1
 
 delay=$(time2s $delay -o s)
 t_end=$((EPOCHSECONDS + $delay))
-$showInfo && printfc "%ts:%s: end at %info:%s${pid:+$(cl "-:/" ts::"$cmdMsg" ::@ info::"$pid")}, pid: %purple:%s" "$(date +$TIME_FMT -d @$EPOCHSECONDS)" "$(date +$TIME_FMT -d @$t_end)" "$$"
+if $showInfo; then
+  if $headerMode; then
+    printf '\e[2J\e[1;1H'
+  fi
+  printfc "%ts:%s: end at %info:%s${pid:+$(cl "-:/" ts::"$cmdMsg" ::@ info::"$pid")}, pid: %purple:%s" "$(date +$TIME_FMT -d @$EPOCHSECONDS)" "$(date +$TIME_FMT -d @$t_end)" "$$"
+  if $headerMode; then
+    printf '\e[2;r'
+    printf '\e[2;1H'
+  fi
+fi
 
 endReason="timeout"
 do-dot --init $params --end $t_end

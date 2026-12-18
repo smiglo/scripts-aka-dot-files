@@ -48,7 +48,7 @@ while [[ -n $1 ]]; do # {{{
     elif [[ $1 =~ ^[0-9]+$ ]] || time2s --is-hms $1; then
       delay="$1"; shift $#
     else
-      pid=$($ENV_SCRIPTS/tmux/tm.sh --pids -a | awk '$3 ~ /^'"$1"'/ {print $1}' | head -n1)
+      pid=$($SCRIPT_PATH/bin/tmux/tm.sh --pids -a | awk '$3 ~ /^'"$1"'/ {print $1}' | head -n1)
       [[ -n $pid ]] || die "cannot find running command '^$1'"
       [[ -z $msg ]] && msg="suspend blocked by pid: $2/command: $1"
       [[ -z $delay ]] && delay="3h"

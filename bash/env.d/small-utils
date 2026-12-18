@@ -84,7 +84,7 @@ byebye() { # {{{
   local ask=true overSSH=false pid= ip= sessionId=$XDG_SESSION_ID
   [[ $1 == '-' ]] && ask=false && shift
   if [[ -n $TMUX ]]; then
-    pid=$($ENV_SCRIPTS/tmux/tm.sh --is-ssh --pid) && overSSH=true
+    pid=$($SCRIPT_PATH/bin/tmux/tm.sh --is-ssh --pid) && overSSH=true
   elif [[ -n $SSH_CONNECTION ]]; then
     overSSH=true
     ip=$(echo $SSH_CONNECTION | awk '{print $1}')

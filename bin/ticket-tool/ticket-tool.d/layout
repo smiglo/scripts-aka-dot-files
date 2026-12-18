@@ -51,7 +51,7 @@ restore) # {{{
   [[ -z "$layout" ]] && exit 1
   if [[ "$layout" != "$layout_old" ]]; then
     $quiet || echo "layout=\"$layout_old\""
-    echo "$layout" | $ENV_SCRIPTS/tmux/tm.sh --l-restore
+    echo "$layout" | $SCRIPT_PATH/bin/tmux/tm.sh --l-restore
     exit $?
   fi
   exit 0

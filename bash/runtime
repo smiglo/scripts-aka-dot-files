@@ -224,7 +224,7 @@ if [[ -z $COMPLETION_BASH_PATH ]]; then # {{{
 fi # }}}
 [[ -e $BIN_PATH/ticket-tool ]] && export TICKET_TOOL_PATH=$BIN_PATH/ticket-tool
 export REMINDER_PATH="$APPS_CFG_PATH/reminders"
-[[ -e "$SCRIPT_PATH/bin/oth/tmux-sb-worker.sh" ]] && export TMUX_SB_WORKER="$SCRIPT_PATH/bin/oth/tmux-sb-worker.sh"
+[[ -e "$SCRIPT_PATH/bin/tmux/tmux-sb-worker.sh" ]] && export TMUX_SB_WORKER="$SCRIPT_PATH/bin/tmux/tmux-sb-worker.sh"
 if ${REMINDER_MONITOR_AUTOSTART:-true} && [[ -z $REMINDER_MONITOR_CMD && -e "$SCRIPT_PATH/bin/reminder.sh" ]]; then
   export REMINDER_MONITOR_CMD="$SCRIPT_PATH/bin/reminder.sh"
 fi

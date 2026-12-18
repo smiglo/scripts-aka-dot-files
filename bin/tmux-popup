@@ -13,7 +13,7 @@ TMUX_POPUP_CMD[N]="net --wait"
 TMUX_POPUP_CMD[nl]="net -lle"
 TMUX_POPUP_CMD[n]="net # @W:1"
 TMUX_POPUP_CMD[r]="reminder.sh countdown -l 120 # @W:2"
-TMUX_POPUP_CMD[pid]="$ENV_SCRIPTS/tmux/tm.sh --pids # @NAME(panes)"
+TMUX_POPUP_CMD[pid]="$SCRIPT_PATH/bin/tmux/tm.sh --pids # @NAME(panes)"
 [[ -e $popupPath/.cmds ]] && source $popupPath/.cmds
 [[ -n $TMUX_POPUP_CMD_F && -s $TMUX_POPUP_CMD_F ]] && source "$TMUX_POPUP_CMD_F"
 [[ -n $TMUX_POPUP_CMD_ENV ]] && eval "$TMUX_POPUP_CMD_ENV"
@@ -106,7 +106,7 @@ while [[ ! -z $1 ]]; do # {{{
   --src) srcDir="$2"; shift;;
   --no-i) isInteractive=false;;
   -t) tp=$2; [[ $t == '-' ]] && tp=; capture=false; shift;;
-  -c) shift; cmd=( ${@:-help} ); shift $#;;
+  -c) shift; cmd=( "${@:-help}" ); shift $#;;
   --title) name="$2"; shift;;
   --no-w | --no-wait) addWait=false;;
   --wait) addWait=true;;

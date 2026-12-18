@@ -316,7 +316,7 @@ if [[ ! "$(tty)" =~ ^/dev/tty[0-9]+$ ]]; then
             source $SCRIPT_PATH/bin/fix-ssh-agent.sh fix
           fi
         fi # }}}
-        $ENV_SCRIPTS/tmux/tm.sh --monitors
+        $SCRIPT_PATH/bin/tmux/tm.sh --monitors
         # Start TMUX # {{{
         if ${BASHRC_START_TMUX:-true}; then
           # Start tmux if not started or not attached # {{{
@@ -351,7 +351,7 @@ if [[ ! "$(tty)" =~ ^/dev/tty[0-9]+$ ]]; then
               eval $(__bashrc_exit --nr --keep)
               export BASHRC_PLAIN_INSTALL=false
               progress --clean
-              $SCRIPT_PATH/bin/tmux-startup.sh --lock
+              $SCRIPT_PATH/bin/tmux/tmux-startup.sh --lock
               eval $(__bashrc_exit --for-attach)
               tmux attach $TMUX_LAST_SESSION
               return 0

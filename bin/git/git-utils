@@ -152,12 +152,6 @@ backup() { # {{{
   done # }}}
   local label_uptodate="[${CGold}UP-TO-DATE${COff}]"
   local repo= orig_repo=
-  for repo in $repos; do # {{{
-    if [[ " $GIT_REPOS $BASH_UPDATE_REPOS " == *" $repo "* ]]; then
-      $SCRIPT_PATH/bin/oth/setup-updater.sh --saveTime
-      break
-    fi
-  done # }}}
   for orig_repo in $repos; do # {{{
     local repo_printed=false
 

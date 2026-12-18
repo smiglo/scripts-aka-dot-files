@@ -783,10 +783,8 @@ done
 log -s=$verbose "[done]         sourcing environment basics"
 # }}}
 # setup # {{{
-case $OS_KIND in # {{{
-ubuntu | arch) isLinux=true;;
-*) isLinux=false
-esac # }}}
+isLinux=true
+$IS_MAC && isLinux=false
 if [[ -z $useSudo ]]; then # {{{
   useSudo=${SETUP_ENV_USE_SUDO:-true}
 fi
