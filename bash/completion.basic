@@ -2,29 +2,30 @@
 # vim: fdl=0
 
 _completer-filename() { # {{{
-    local cur="$1" fileFilter="${2:-txt}"
-    local i= list=
-    [[ $cur == ./* || $curr == *//* ]] && fileFilter="all"
-    list="$(command grep -v -F -f <(compgen -d -P ^ -S '$' -- "$cur") <(compgen -f -P ^ -S '$' -- "$cur") | sed -e 's/^\^//' -e 's/\$$/ /')"
-    if [[ -n $list ]]; then
-      while read -r i; do
-        case $fileFilter in
-        txt) [[   $(file --mime $i) =~ binary ]] && continue;;
-        bin) [[ ! $(file --mime $i) =~ binary ]] && continue;;
-        all) ;;
-        esac
-        echo "$i"
-      done <<<"$list"
-    fi
-    compgen -d -S / -- "$cur"
+  local cur="$1" fileFilter="${2:-txt}"
+  local i= list= files=()
+  [[ $cur == ./* || $curr == *//* ]] && fileFilter="all"
+  list="$(command grep -v -F -f <(compgen -d -P ^ -S '$' -- "$cur") <(compgen -f -P ^ -S '$' -- "$cur") | sed -e 's/^\^//' -e 's/\$$/ /')"
+  if [[ -n $list ]]; then
+    while read -r i; do
+      case $fileFilter in
+      txt) [[   $(file --mime $i) =~ binary ]] && continue;;
+      bin) [[ ! $(file --mime $i) =~ binary ]] && continue;;
+      all) ;;
+      esac
+      files+=( "$i" )
+    done <<<"$list"
+  fi
+  readarray -O ${#files[@]} -t files < <(compgen -d -S / -- "$cur")
+  (( ${#files[@]} )) || return
+  printf "%s\n" "${files[@]}"
 } # }}}
 _completer() { # {{{
   local mode=$1; shift
   local cur=${COMP_WORDS[COMP_CWORD]} cmd=${COMP_WORDS[0]} prev= param= dbgOn=${COMPLETION_DBG:-false} prevTrim=false
   local space_hasNoSpace=true space_addOnNonDir=true
   local i=
-  echoe $dbgOn
-  echoe $dbgOn -m compl-$mode "$(declare -p COMP_WORDS)"
+  $dbgOn && echoe -m compl-$mode "$(declare -p COMP_WORDS)"
   [[ $(complete -p $cmd) =~ "-o nospace" ]] || space_hasNoSpace=false
   _get_comp_words_by_ref -n : cur
   [[ $COMP_CWORD -gt 1 ]] && prev="${COMP_WORDS[COMP_CWORD - 1]}" && _get_comp_words_by_ref -n : prev && prevTrim=true
@@ -39,7 +40,7 @@ _completer() { # {{{
       param=
     else
       local git_alias="$(git config alias.$param)"
-      [[ ! -z $git_alias ]] && param="${git_alias%% }"
+      [[ -n $git_alias ]] && param="${git_alias%% *}"
       if is-installed git-$param; then
         cmd="git-$param"
         param=
@@ -81,7 +82,7 @@ _completer() { # {{{
     fi;; # }}} # }}}
   esac
   export cur
-  echoe $dbgOn -m compl-$mode "c=[$cmd @@$param], cur[$cur], prev[$prev], cnt[$COMP_CWORD]"
+  $dbgOn && echoe -m compl-$mode "c=[$cmd @@$param], cur[$cur], prev[$prev], cnt[$COMP_CWORD]"
   COMPREPLY=()
   declare -a opts=()
   declare -a extra=()
@@ -92,7 +93,7 @@ _completer() { # {{{
     new) opts=( $($cmd @@$param             "$prev" ${COMP_WORDS[@]:1:$((${#COMP_WORDS[@]}-2))}) );;
     esac
     [[ -z $opts && -n "$cmdBody" ]] && opts=( $(compl-get-args <<<"$cmdBody") )
-    echoe $dbgOn -m compl-$mode "$(declare -p opts)"
+    $dbgOn && echoe -m compl-$mode "$(declare -p opts)"
     case $opts in
     '---') # {{{
       COMPREPLY=( "" );; # }}}
@@ -107,14 +108,16 @@ _completer() { # {{{
           local dir="."
           [[ $v == *:* ]] && dir="${v#*:}" && v="${v%%:*}"
           case $v in
-          @@-f)   extra+=( $(builtin cd "$dir"; _completer-filename "$cur" "txt") );;
-          @@-fb)  extra+=( $(builtin cd "$dir"; _completer-filename "$cur" "bin") );;
-          @@-fb+) extra+=( $(builtin cd "$dir"; _completer-filename "$cur" "all") );;
-          @@-d)   extra+=( $(builtin cd "$dir"; compgen -d -S '/' -- "$cur") );;
-          @@-*)   extra+=( $(builtin cd "$dir"; compgen ${v#@@} -- "$cur") );;
-          esac;; # }}}
+          @@-f)   readarray -t extra < <(builtin cd "$dir"; _completer-filename "$cur" "txt");;
+          @@-fb)  readarray -t extra < <(builtin cd "$dir"; _completer-filename "$cur" "bin");;
+          @@-fb+) readarray -t extra < <(builtin cd "$dir"; _completer-filename "$cur" "all");;
+          @@-d)   readarray -t extra < <(builtin cd "$dir"; compgen -d -S '/' -- "$cur");;
+          @@-*)   readarray -t extra < <(builtin cd "$dir"; compgen ${v#@@} -- "$cur");;
+          esac
+          $dbgOn && echoe -m compl-$mode "$(declare -p extra)"
+          ;; # }}}
         *) # {{{
-          opts[$i]="${v// /\\ }";; # }}}
+          opts[$i]="${v//@-@/ }";; # }}}
         esac
       done
       $noCompletion && [[ -z ${opts[@]} && -z ${extra[@]} ]] && COMPREPLY=( "" );; # }}}
@@ -153,19 +156,21 @@ _completer() { # {{{
     fi;; # }}}
   esac
   if (( ! ${#COMPREPLY[@]} )); then
-    echoe $dbgOn -m compl-$mode "$(declare -p opts)"
+    $dbgOn && echoe -m compl-$mode "$(declare -p opts)"
     readarray -t COMPREPLY < <(compgen -W "${opts[*]@Q}" -- $cur)
     COMPREPLY+=( "${extra[@]}" )
   fi
-  # (( ${#COMPREPLY[@]} )) || COMPREPLY=( "" )
-  if $space_hasNoSpace && $space_addOnNonDir; then
-    for i in "${!COMPREPLY[@]}"; do
+  # [[ -z $cur ]] || (( ${#COMPREPLY[@]} )) || COMPREPLY=( "" )
+  for i in "${!COMPREPLY[@]}"; do
+    [[ ${COMPREPLY[$i]} =~ ^\ *$ ]] && unset "COMPREPLY[$i]" && continue
+    if $space_hasNoSpace && $space_addOnNonDir; then
+      COMPREPLY[$i]="${COMPREPLY[$i]// /\\ }"
       if [[ "${COMPREPLY[$i]}" != */ ]]; then
         COMPREPLY[$i]+=" "
       fi
-    done
-  fi
-  echoe $dbgOn -m compl-$mode "$(declare -p COMPREPLY)"
+    fi
+  done
+  $dbgOn && echoe -m compl-$mode "$(declare -p COMPREPLY)"
   $prevTrim && __ltrim_colon_completions "$prev"
   __ltrim_colon_completions "$cur"
 } # }}}
@@ -229,7 +234,7 @@ compl-get-args() { # {{{
         level--
         next
     }
-    level == 1 && /^[^(*]*\)/ && !/# @@:ign/ {
+    level == 1 && /^[^(*]*(\)|(\| \\$))/ && !/# @@:ign/ {
         sub(/^[[:space:]]+/, "")
         sub(/\).*/, "")
         gsub(/\|/, " ")

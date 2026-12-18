@@ -148,19 +148,19 @@ die() { # {{{
     esac; shift
   done # }}}
   [[ $1 =~ ^[0-9]+$ ]] && retVal=$1 && shift
-  if [[ $# -ge 2 ]]; then # {{{
-    module="$1"; shift # }}}
-  else # {{{
-    case $0 in
-    bash | -bash) module=${BASH_SOURCE[1]##*/};;
-    *)            module=${0##*/};;
-    esac
-  fi # }}}
-  case $module in # {{{
-  *.sh)   module=${module%.sh};;
-  *.bash) module=${module%.bash};;
-  esac # }}}
   if ! $silent; then # {{{
+    if (( $# >= 2 )); then # {{{
+      module="$1"; shift # }}}
+    elif [[ -z $module ]]; then # {{{
+      case $0 in
+      bash | -bash) module=${BASH_SOURCE[1]##*/};;
+      *)            module=${0##*/};;
+      esac
+    fi # }}}
+    case $module in # {{{
+    *.sh)   module=${module%.sh};;
+    *.bash) module=${module%.bash};;
+    esac # }}}
     if [[ ! -z $1 ]]; then
       echoe $colorParam -m ${module:--} "$@"
     else
@@ -253,7 +253,7 @@ env-snapshot() { # @@:new # {{{
       declare -p \
       | sed \
           -e '/^declare -[^ ]\?r/d' \
-          -e '/^declare -[^ ]\? BASH_\(ALIASES\|ARGC\|ARGV\|ARGV0\|CMDS\|COMMAND\|COMPAT\|COMPLETION_VERSINFO\|LAST_ERR\|LINENO\|REMATCH\|SOURCE\|SUBSHELL\|VERSION\)=/d' \
+          -e '/^declare -[^ ]\? BASH_\(ALIASES\|ARGC\|ARGV\|ARGV0\|CMDS\|COMMAND\|COMPAT\|COMPLETION_VERSINFO\|LAST_ERR\|LINENO\|REMATCH\|SOURCE\|SUBSHELL\|VERSION\|XTRACEFD\)=/d' \
           -e '/^declare -[^ ]\? \(BASHPID\|PPID\|\|_\|PS0_time\|PS1\|PWD\|OLDPWD\|EPOCHSECONDS\|EPOCHREALTIME\|TMUX_PANE\|TERM\)=/d' \
           -e '/^declare -[^ ]\? \(BASHRC_PROFILER\|BASHRC_DBG\|ENV_SNAPSHOT\)=/d' \
           -e '/^declare -[^ ]\? \(BASH\|FUNCNAME\|DIRSTACK\|DIRS\|LINENO\|LINES\|COLUMNS\|PIPESTATUS\|RANDOM\|ROWS\|SHELL\|SHLVL\|SRANDOM\)=/d' \
@@ -263,6 +263,7 @@ env-snapshot() { # @@:new # {{{
           -e '/^declare -[^ ]\? READLINE_[^=]*=/d' \
           -e '/^declare -[^ ]\? PS1_\(CACHE\|COLOR\|LAST\|CONVERTER.*\|COLOR_OFF\|COLUMNS_MARGIN\|CURSOR_COLOR\|ENV_PWD\|SIGN_.*\|STATUS_KEEP_IT\|NESTED.*\)[^=]*=/d' \
           -e '/^declare -[^ ]\? BASH_PHISTORY_\(LAST\|TODAY\|TODAY_LINE\)=/d' \
+          -e '/^declare -[^ ]\? HISTFILE\(_ORIG\)\?=/d' \
           -e '/^declare -[^ ]\? SSH_\(CLIENT\|CONNECTION\)=/d' \
           -e '/^declare -[^ ]\? TMUX_POPUP[^=]*=/d' \
           -e '/^declare -[^ ]\? \('"$v"'\)="/d' \

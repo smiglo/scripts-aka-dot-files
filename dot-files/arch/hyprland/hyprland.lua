@@ -49,9 +49,9 @@ end
 
 require("monitors")
 
-local hyprFM_local = os.getenv("HOME") .. "/.local/bin/hyprfm"
+local hyprFM = "/usr/bin/hyprfm"
 local terminal = "alacritty"
-local fileManager = file_exists(hyprFM_local) and hyprFM_local or "nautilus"
+local fileManager = file_exists(hyprFM) and hyprFM or "nautilus"
 local menu = 'rofi -show combi -modes combi -combi-modes "window,drun" -show-icons'
 local mainMod = "SUPER"
 
@@ -100,13 +100,6 @@ hl.config({
             range = 4,
             render_power = 3,
             color = "rgba(1a1a1aee)",
-        },
-        blur = {
-            size = 10,
-            passes = 2,
-            brightness = 0.8,
-            contrast = 0.4,
-            noise = 0.30,
         },
     },
     animations = {
@@ -308,13 +301,6 @@ hl.window_rule({
 })
 
 hl.window_rule({
-    name = "nautilus",
-    match = { class = "^(org.gnome.Nautilus)$" },
-    float = true,
-    size = "800 600",
-})
-
-hl.window_rule({
     name = "loupe",
     match = { class = "^(org.gnome.Loupe)$" },
     float = true,
@@ -331,7 +317,7 @@ hl.window_rule({
 
 hl.window_rule({
     name = "hyprfm",
-    match = { class = "dev.hyprfm.HyprFM" },
+    match = { class = "^(hyprfm|xdg-desktop-portal-gtk|org.gnome.Nautilus)$" },
     float = true,
     size = "800 600",
 })

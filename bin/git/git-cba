@@ -21,7 +21,7 @@ backup=false use_smart=true useFirst=false autoQuit=false askQuit=true autoMode=
     *) # {{{
       [[ -z $sm ]] && continue
       cd $sm
-      git cba $@ +b </dev/tty >/dev/tty
+      git cba $@ --no-backup </dev/tty >/dev/tty
       err=$?
       cd ->/dev/null 2>&1
       [[ $err != 0 ]] && exit $err
@@ -35,7 +35,7 @@ while [[ ! -z $1 ]]; do # {{{
   --auto)  useFirst=true; autoQuit=true; autoMode=true;;
   -[0-9]*) cnt=${1#-};;
   -b)      backup=true;;
-  +b)      backup=false;;
+  --no-backup) backup=false;;
   -s)      use_smart=false;;
   +*)      cnt="${1#+}";;
   *) # {{{

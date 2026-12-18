@@ -288,18 +288,29 @@ __fzf-tab-completer() { # {{{
   READLINE_POINT=$(( READLINE_POINT + ${#selections} ))
 } # }}}
 __fzf-insert-sth() { # {{{
-  READLINE_LINE="$1 $READLINE_LINE"
-  READLINE_POINT="$((${#1} + 1))"
+  local sth="$@"
+  READLINE_LINE="$sth $READLINE_LINE"
+  READLINE_POINT="$((${#sth} + 1))"
+} # }}}
+__fzf-ranger() { # {{{
+  (( ! ${#READLINE_LINE} )) || return 0
+  READLINE_LINE="ranger"
+  READLINE_POINT=${#READLINE_LINE}
 } # }}}
 
 bind -m vi-command -r "\C-r"
 bind -m vi-insert  -r "\C-r"
 bind -m vi-command -x '"\C-w\C-e": "__fzf-env-widget"'
 bind -m vi-insert  -x '"\C-w\C-e": "__fzf-env-widget"'
+if is-installed ranger; then
+  bind -m vi-insert -x '"\C-w\C-f": "__fzf-ranger"'
+fi
 bind -m vi-command -x '"\C-w\C-g": "__fzf-git-widget"'
 bind -m vi-insert  -x '"\C-w\C-g": "__fzf-git-widget"'
 bind -m vi-command -x '"\C-w\C-i": "__fzf-inserter-widget"'
 bind -m vi-insert  -x '"\C-w\C-i": "__fzf-inserter-widget"'
+bind -m vi-command -x '"\C-w\C-p": "__fzf-insert-sth tmux-popup --on-side"'
+bind -m vi-insert  -x '"\C-w\C-p": "__fzf-insert-sth tmux-popup --on-side"'
 bind -m vi-command -x '"\C-w\C-r": "__fzf-history"'
 bind -m vi-insert  -x '"\C-w\C-r": "__fzf-history"'
 bind -m vi-insert  -x '"\C-w\C-t": "__fzf-tab-completer"'

@@ -122,7 +122,7 @@ byebye() { # {{{
     echo $TMUX_SESSION > $TMP_PATH/.tmux_last_session.$USER
     tmux detach -P
   else
-    command logout 2>/dev/null || command exit
+    command logout 2>/dev/null || command exit 0
   fi
 } # }}}
 clean-ansi() { # {{{

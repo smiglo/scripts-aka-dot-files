@@ -47,7 +47,7 @@ progress-dot() { # @@ # {{{
         force=true;;
       esac;; # }}}
     --init) # {{{
-      shift; step=1 inPacket=10 inRow=3 out='/dev/stderr' i= ts=
+      shift; step=1 inPacket=10 inRow=6 out='/dev/stderr' i= ts=
       local align=false
       while [[ ! -z $1 ]]; do
         case $1 in

@@ -3,7 +3,9 @@
 subm=true
 git tag-sync fetchr
 git fetch
+stashed=$(git stash-toggle push)
 git rreset
+git stash-toggle pop $stashed
 if $subm && [[ $(git rev-parse --show-toplevel) == "$SCRIPT_PATH" ]]; then # {{{
   shopt -s nullglob
   for p in $PROFILES_PATH/*; do

@@ -340,7 +340,7 @@ cl() { # {{{
         if [[ $str != *%%* ]]; then
           if [[ "$str" == *%*:%s* && "$str" =~ .*%([a-zA-Z][a-zA-Z0-9_-]*):%s.* ]]; then # Use pre-check based on wildcard for speed-up # {{{
             c="${BASH_REMATCH[1]}"
-            cc="$(cl $c $1)"; shift
+            cc="$(cl $c "$1")"; shift
             str="${str/\%$c:\%s/$cc}"
             # }}}
           elif [[ "$str" == *%*:* && "$str" =~ (.*)%([a-zA-Z][a-zA-Z0-9_-]*):([^%].*) ]]; then # Use pre-check based on wildcard for speed-up # {{{

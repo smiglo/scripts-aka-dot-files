@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # vim: fdl=0
 
+# conf file:
+# gdDir="gdrive:..."
+# gdFile[file.here]="gdrive:.../file.there"
+# gdFile[file.here]="gdrive:.../dir.there/"
+
 declare -A confFiles=(
   [shared]="$SHARABLE_PATH/.gd-sync.conf"
   [global]="$APPS_CFG_PATH/gd-sync.conf"

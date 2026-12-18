@@ -38,20 +38,12 @@ if [[ ! -z $PS1 ]]; then
     emacs)
       ;;
     vi-command) # vi-movement-mode
-      bind -x '"\C-n\C-n": "tmux-popup -E -c n"'
       pre='i'
       ;;
     vi-insert) # vi-editing-mode
       bind -x '"\C-kk": "history -r && echoe -c -m bash history reloaded"'
-      bind -x '"\C-n\C-n": "tmux-popup -E -c n"'
-      bind -x '"\C-n\C-l": "tmux-popup -E -c nl"'
-      bind -x '"\C-n\C-t": "tmux-popup -E -c bt"'
-      bind -x '"\C-n\C-g": "tmux-popup -E -c pg"'
       bind    '"\C-kil": "\C-g logout\C-m"'
       bind    '"\C-kib": "\C-g byebye\C-m"'
-      if is-installed ranger; then
-        bind    '"\C-w\C-f": "\C-g ranger\C-m"'
-      fi
       if $FZF_INSTALLED; then
         bind -x '"\C-f": "fzfwr iRC"'
         bind -x '"\C-p": "fzf-file-widget"'

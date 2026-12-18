@@ -58,7 +58,7 @@ if [[ $1 == "@@" ]]; then # @@:new # {{{
     case $2 in
     -p) # {{{
       ret=
-      for p in $SCRIPT_PATH/bash/profiles/*; do
+      for p in $ENV_PATH/profiles/*; do
         [[ -e $p/cfg ]] && ret+=" ${p##*/}"
       done
       echo "${ret:----}";; # }}}
@@ -419,8 +419,8 @@ install-basics() { # {{{
   rm -rf $PROFILES_PATH/*; mkdir -p $PROFILES_PATH
   for i in $profiles; do
     [[ ! -e $PROFILES_PATH/$i ]] || continue
-    [[ -d $SCRIPT_PATH/bash/profiles/$i ]] || { log "profile '$i' does not exists"; return 1; }
-    ln -sf $SCRIPT_PATH/bash/profiles/$i $PROFILES_PATH/$i
+    [[ -d $ENV_PATH/profiles/$i ]] || { log "profile '$i' does not exists"; return 1; }
+    ln -sf $ENV_PATH/profiles/$i $PROFILES_PATH/$i
   done
   if [[ ! -s $RUNTIME_PATH/runtime.bash && -n $PERS_USERS ]]; then
     echo "export PERS_USERS=\"$PERS_USERS\"" >>$RUNTIME_PATH/runtime.bash
@@ -772,7 +772,7 @@ source $SCRIPT_PATH/bash/runtime.basic
 source $SCRIPT_PATH/bash/completion.basic
 source $SCRIPT_PATH/bash/essentials
 source $SCRIPT_PATH/bash/runtime
-profilesPath="$SCRIPT_PATH/bash/profiles"
+profilesPath="$ENV_PATH/profiles"
 for p in $profiles; do
   [[ -e $profilesPath/$p/runtime ]] && source $profilesPath/$p/runtime
 done

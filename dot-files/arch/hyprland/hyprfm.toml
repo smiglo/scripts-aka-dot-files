@@ -1,0 +1,108 @@
+[appearance]
+accent = '#3584e4'
+anim_curve_enter = 'OutCubic'
+anim_curve_exit = 'InCubic'
+anim_curve_transition = 'Bezier'
+anim_duration = 200
+anim_duration_fast = 100
+anim_duration_slow = 350
+animations_enabled = true
+css = ''
+font = ''
+icon_size_grid = 32
+icon_size_list = 16
+radius_large = 12
+radius_medium = 8
+radius_small = 4
+transparency_enabled = true
+transparency_level = 1.0
+
+[bookmarks]
+paths = [ '~/Documents', '~/w', '~/env' ]
+
+[general]
+auto_refresh_icons = true
+builtin_terminal = true
+dark_theme = 'catppuccin-mocha'
+date_format = '%Y.%m.%d-%H:%M'
+default_view = 'list'
+dependency_startup_check = true
+directories_first = true
+font_family = ''
+grid_fixed_columns = false
+hidden_last = false
+icon_theme = 'Papirus-Dark'
+light_theme = 'catppuccin-latte'
+remember_sort_per_folder = true
+right_click_to_edit_path = true
+show_hidden = false
+single_click = false
+single_click_opens_folders = false
+sort_ascending = true
+sort_by = 'name'
+split_orientation = 'vertical'
+start_dir = '~'
+terminal = ''
+terminal_sync = true
+theme = 'gruvbox-dark'
+
+[keybindings]
+add-bookmark = '<Ctrl>b'
+back = '<Alt>Left'
+batch-rename = '<Ctrl>F2'
+close-tab = '<Ctrl>w'
+copy = '<Ctrl>c'
+copy-path = '<Ctrl><Shift>c'
+cut = '<Ctrl>x'
+delete = '<Shift>Delete'
+duplicate = '<Ctrl>d'
+edit-path = '<Ctrl>l'
+filter = '<Ctrl>f'
+forward = '<Alt>Right'
+home = '<Alt>Home'
+invert-selection = '<Ctrl><Shift>a'
+new-file = '<Ctrl><Shift>e'
+new-folder = '<Ctrl><Shift>n'
+new-tab = '<Ctrl>t'
+open-terminal = '<Shift>F4'
+paste = '<Ctrl>v'
+properties = '<Alt>Return'
+reload = 'F5'
+rename = 'F2'
+select-all = '<Ctrl>a'
+show-hidden = '<Ctrl>h'
+split = 'F3'
+terminal-panel = 'F4'
+trash = 'Delete'
+up = '<Alt>Up'
+view-grid = '<Ctrl>2'
+view-list = '<Ctrl>1'
+
+[places]
+special_dirs = [ 'downloads', 'desktop', 'pictures', 'documents' ]
+
+[saved_splits]
+splits = []
+
+[sidebar]
+auto_hide_width = 700
+header = 'button'
+hidden_quick_access = [ 'Trash' ]
+position = 'left'
+visible = true
+width = 200
+
+[terminal]
+cursor_blink = false
+cursor_style = 'block'
+font_family = 'FiraCode Nerd Font Mono'
+font_size = 0.0
+ligatures = false
+scrollback_lines = 1000
+
+[window]
+button_layout = ':minimize,maximize,close'
+height = 720
+show_controls = false
+sidebar_width = 210
+width = 1160

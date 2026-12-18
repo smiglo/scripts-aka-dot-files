@@ -242,18 +242,24 @@ run) # {{{
       --name $cName $iName \
       /bin/bash
     err=$?
-    [[ $err == 0 ]] && docker start $cName; err=$?
-    if $staticImage && [[ $err == 0 ]]; then # {{{
+    if (( ! err )); then
+      docker start $cName
+      err=$?
+    fi
+    if $staticImage && (( ! err )); then # {{{
       docker exec -it $cName bash -c \
         "rm -rf $hDir/projects-my ; \
           mkdir -p $hDir/projects-my/ ; \
           cp -r $ENV_PATH/scripts $hDir/projects-my/ ; \
           cp -r $ENV_PATH/vim     $hDir/projects-my/ ; \
-          ln -sf $hDir/projects-my/scripts/inits/ubu-docker/docker-post.sh $hDir/tools/docker-post.sh ; \
-          rm -rf $hDir/projects-my/scripts/bash/profiles/*"
+          ln -sf $hDir/projects-my/scripts/inits/ubu-docker/docker-post.sh $hDir/tools/docker-post.sh"
       err=$?
     fi # }}}
-    [[ $err == 0 ]] && docker exec -it $cName $hDir/env/scripts/bin/setup-env.sh --no-gui --all -p -; err=$?
+    if (( ! err )); then
+      echo "Calling setup-env..." >&2
+      docker exec -it $cName $hDir/env/scripts/bin/setup-env.sh --no-gui --all -p -
+      err=$?
+    fi
     ;; # }}}
   *) # {{{
     if declare -f doc_ext >/dev/null 2>&1; then
@@ -262,7 +268,7 @@ run) # {{{
         $cName $iName $(eval echo "$paramsEnv") $paramsDefault "$@"
       err=$?
     fi
-    if [[ $err == 255 ]]; then
+    if (( err == 255 )); then
       docker run \
         --log-opt max-size=10m --log-opt max-file=3 \
         $(eval echo "$paramsEnv") $paramsDefault "$@" --name $cName $iName
@@ -270,7 +276,7 @@ run) # {{{
     fi;; # }}}
   esac
   [[ -z $doStart ]] && doStart=false
-  [[ $err == 0 ]] || die $err "err occurred [$err]"
+  (( ! err )) || die $err "err occurred [$err]"
   if $doStart; then
     docker start $cName
   fi;; # }}}
