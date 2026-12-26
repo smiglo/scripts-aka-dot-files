@@ -99,17 +99,6 @@ export ACK_PAGER="less"
 export ACK_PAGER_COLOR="less" # }}}
 export AG_OPTIONS="--color-path=38;5;6 --color-line-number=38;5;10 --color-match=38;5;$searchColor"
 export RG_OPTIONS="$AG_OPTIONS"
-# AIder # {{{
-if false && is-installed -w aider; then
-  export AIDER_DARK_MODE=true
-  export AIDER_CODE_THEME="solarized-dark"
-  export AIDER_MODEL="gemini/gemini-2.0-flash"
-  export AIDER_SHOW_DIFFS=true
-  export AIDER_AUTO_COMMITS=false
-  export AIDER_VIM=true
-  export AIDER_CHAT_LANGUAGE="English"
-  export AIDER_EDITOR="vim --fast -cl"
-fi # }}}
 # Bat # {{{
 if [[ -z $BAT_INSTALLED ]]; then
   export BAT_INSTALLED=false
@@ -189,6 +178,7 @@ if [[ -z $LESS ]]; then # {{{
   esac
 fi # }}}
 export _RR_TRACE_DIR="./.rr"
+export RIPGREP_CONFIG_PATH="$SCRIPT_PATH/dot-files/rgrc"
 export RLWRAP_HOME="$APPS_CFG_PATH/rlwrap"
 [[ -e $RLWRAP_HOME ]] || mkdir -p $RLWRAP_HOME &>/dev/null
 export RLWRAP_OPTS="-A -b '' -e '' -D 2"
@@ -197,25 +187,13 @@ export RSYNC_DEFAULT_PARAMS="$RSYNC_DEFAULT_PARAMS_VERBOSE --no-v --no-progress 
 export RSYNC_DEFAULT_PARAMS_FAT="--update --times -rlptgoD --size-only --no-o --no-g --no-p -O"
 unset searchColor
 # # }}}
-# Tmux - local # {{{
-if false; then
-  if [[ ! -e $HOME/.bin/tmux-local-bin && -e $HOME/.config/tmux-local/.use-local && -e $HOME/.config/tmux-local/local/bin/tmux ]]; then
-    ln -sf $HOME/.config/tmux-local/local/bin $HOME/.bin/tmux-local-bin
-  fi
-  if [[ -e $HOME/.bin/tmux-local-bin ]]; then
-    export PATH="$HOME/.bin/tmux-local-bin:$PATH"
-    tmux -V 2>&1 | command grep -q "no version information available" && export LD_LIBRARY_PATH="$HOME/.config/tmux-local/local/lib:$LD_LIBRARY_PATH"
-    [[ -e $HOME/.config/tmux-local/local/share/terminfo ]] && export TERMINFO=$HOME/.config/tmux-local/local/share/terminfo
-    [[ -e $HOME/.config/tmux-local/local/share/man/man1/tmux.1 ]] && export MANPATH="$HOME/.config/tmux-local/local/share/man:$MANPATH"
-  fi
-fi # }}}
 # Env - not grouped # {{{
 export DATE_FMT="%Y%m%d-%H%M%S"
 export TIME_FMT="%H:%M:%S"
 export DATE2_FMT="%Y%m%d"
 if [[ -z $COMPLETION_BASH_PATH ]]; then # {{{
   f="/usr/share/bash-completion"
-  if $IS_MAC; then
+  if is-os mac; then
     f="/usr/local/share/bash-completion"
     [[ ! -e $f/bash_completion && -e /usr/local/etc/bash_completion ]] && ln -sf /usr/local/etc/bash_completion $f/
   fi
@@ -224,7 +202,7 @@ if [[ -z $COMPLETION_BASH_PATH ]]; then # {{{
 fi # }}}
 [[ -e $BIN_PATH/ticket-tool ]] && export TICKET_TOOL_PATH=$BIN_PATH/ticket-tool
 export REMINDER_PATH="$APPS_CFG_PATH/reminders"
-[[ -e "$SCRIPT_PATH/bin/oth/tmux-sb-worker.sh" ]] && export TMUX_SB_WORKER="$SCRIPT_PATH/bin/oth/tmux-sb-worker.sh"
+[[ -e "$SCRIPT_PATH/bin/tmux/tmux-sb-worker.sh" ]] && export TMUX_SB_WORKER="$SCRIPT_PATH/bin/tmux/tmux-sb-worker.sh"
 if ${REMINDER_MONITOR_AUTOSTART:-true} && [[ -z $REMINDER_MONITOR_CMD && -e "$SCRIPT_PATH/bin/reminder.sh" ]]; then
   export REMINDER_MONITOR_CMD="$SCRIPT_PATH/bin/reminder.sh"
 fi
@@ -247,7 +225,7 @@ fi
 export W=$WORKSPACE
 # vim - ycm # {{{
 if [[ -z $VIM_YCM_PATH ]]; then
-  if $IS_DOCKER; then
+  if is-os docker; then
     if [[ ! -z $(shopt -s nullglob; echo $ENV_PATH/vim/git-plugins/YouCompleteMe.docker/third_party/ycmd/ycm_core.*.so) ]]; then
       export VIM_YCM_PATH="$ENV_PATH/vim/git-plugins/YouCompleteMe.docker"
     fi
@@ -263,7 +241,7 @@ fi # }}}
 # Sharable setup # {{{
 if [[ -z $SHARABLE_PATH ]]; then # {{{
   sPaths="$HOME/share $TMP_MEM_PATH/share"
-  $IS_DOCKER && sPaths="$HOME/share $HOST/share $TMP_MEM_PATH/share"
+  is-os docker && sPaths="$HOME/share $HOST/share $TMP_MEM_PATH/share"
   for SHARABLE_PATH in $sPaths; do
     [[ -e $SHARABLE_PATH ]] && break
   done
@@ -353,7 +331,7 @@ else
   [[ ! -e $TMUX_RUNTIME ]] && command mkdir -p $TMUX_RUNTIME
 fi # }}}
 # Clean TMP # {{{
-if ( $BASHRC_SHELL_START && [[ $what_to_do != 'min' && $what_to_do != 'basic' ]] && ! $TMUX_POPUP && ! $IS_VSCODE && [[ ! "$(tty)" =~ ^/dev/tty[0-9]+$ ]] ) || [[ $1 == '--clean-tmp'* ]]; then
+if ( $BASHRC_SHELL_START && [[ $what_to_do != 'min' && $what_to_do != 'basic' ]] && ! is-os popup vscode && [[ ! "$(tty)" =~ ^/dev/tty[0-9]+$ ]] ) || [[ $1 == '--clean-tmp'* ]]; then
   now=$EPOCHSECONDS
   check_file=$TMP_PATH/.tmp-last-check
   do_clean=false
@@ -477,7 +455,7 @@ fi
 export PATH="$HOME/.cargo/bin:$PATH"
 export PATH="$HOME/.local/bin:$PATH"
 [[ -e $TOOLS_PATH/.runtime.bash ]] && source $TOOLS_PATH/.runtime.bash
-if $IS_MAC && is-installed -w brew; then # {{{
+if is-os mac && is-installed -w brew; then # {{{
   pathFile="$BASHRC_RUNTIME_PATH/brew.paths" prefix="$(brew --prefix)"
   if [[ ! -e $pathFile ]]; then
     brewPaths="$( \
@@ -496,14 +474,14 @@ fi # }}}
 # Runtime file # {{{
 if [[ -e $RUNTIME_PATH/runtime-common.bash ]]; then
   source $RUNTIME_PATH/runtime-common.bash
-elif $IS_DOCKER && [[ -e ${RUNTIME_PATH/$HOME/\/home\/host}/runtime-common.bash ]]; then
+elif is-os docker && [[ -e ${RUNTIME_PATH/$HOME/\/home\/host}/runtime-common.bash ]]; then
   source ${RUNTIME_PATH/$HOME/\/home\/host}/runtime-common.bash
 fi
 [[ ! -e $RUNTIME_PATH/runtime.bash ]] && touch $RUNTIME_PATH/runtime.bash
 for profi in $($BASH_PATH/env-ext.sh get-plugins runtime.bash); do
   source $profi
 done
-if $IS_VIRTUAL_OS && [[ -e $BASH_PATH/runtime-virtos.bash ]]; then # {{{
+if is-os virt && [[ -e $BASH_PATH/runtime-virtos.bash ]]; then # {{{
   source $BASH_PATH/runtime-virtos.bash
 fi # }}}
 for profi in $($BASH_PATH/env-ext.sh get-plugins runtime); do

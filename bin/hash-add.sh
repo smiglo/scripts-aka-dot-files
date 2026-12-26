@@ -63,7 +63,6 @@ if false; then :
 elif is-installed hashrat;  then sum_cmd="hashrat -sha1"
 elif is-installed xxh32sum; then sum_cmd="xxh32sum"
 fi
-$IS_MAC && source-basic
 # }}}
 dateSsum() { # {{{
   local l=

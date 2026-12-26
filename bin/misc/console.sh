@@ -4,7 +4,7 @@
 if [[ $1 == '@@' ]]; then # {{{
   ret="-l --log-path --log-file --link --no-link"
   if [[ -z $DEV_USB_SERIAL ]]; then
-    if $IS_MAC; then
+    if is-os mac; then
       ret+=" $(get-file-list '/dev/tty.usbserial*') $(get-file-list '/dev/tty.PL2303*')"
     else
       ret+=" $(get-file-list '/dev/ttyUSB*')"
@@ -61,7 +61,7 @@ if [[ -z $port ]]; then # {{{
   fi
   [[ -e $port ]] || { echoe "default port '$port' not found', looking for other"; port=""; }
   if [[ -z $port ]]; then # {{{
-    if $IS_MAC; then
+    if is-os mac; then
       port="$(get-file-list -1 '/dev/tty.usbserial*')"
       [[ -z $port ]] && port="$(get-file-list -1 '/dev/tty.PL2303*')"
     else

@@ -40,6 +40,48 @@ is-installed() { # @@ # {{{
   done # }}}
   return $err
 } # }}}
+is-os() { # {{{
+  local i= stateF="$RUNTIME_PATH/os-state.no-git.sh"
+  declare -A state=()
+  if [[ ! -e "$stateF" ]]; then # {{{
+    state[docker]=0
+    [[ -e /.dockerenv ]] && state[docker]=1
+
+    state[wsl]=0
+    is-installed -w clip.exe && state[wsl]=1
+
+    state[virt]=0
+    (( state[docker] || state[wsl] )) && state[virt]=1
+
+    state[gui]=1
+    if (( state[virt] )); then
+      state[gui]=0
+    elif [[ $OS_KIND == "ubuntu" ]]; then
+      dpkg -l | grep -q "ubuntu-desktop" || state[gui]=0
+    fi
+
+    state[mac]=0
+    [[ $OS_KIND == "mac" ]] && state[mac]=1
+
+    state[linux]=$((!state[mac]))
+
+    declare -p state >"$stateF"
+  fi # }}}
+  source "$stateF"
+  for i; do
+    case $i in
+    popup) $TMUX_POPUP && return 0;;
+    vscode) [[ $TERM_PROGRAM == "vscode" ]] && return 0;;
+    *)
+      if [[ -v state[$i] ]]; then
+        (( state[$i] )) && return 0
+      else
+        [[ $i == $OS_KIND ]] && return 0
+      fi;;
+    esac
+  done
+  return 1
+} # }}}
 is-sourced() { # {{{
   [[ "${BASH_SOURCE[1]}" != "$0" ]]
 } # }}}
@@ -309,10 +351,10 @@ load-colors() { # {{{
     color-cache-init
   fi
 } # }}}
-if [[ -n $PS1 ]] && is-installed --no-cache compl-add; then # {{{
-  compl-add --new is-installed env-snapshot
+if [[ -n $PS1 ]]; then # {{{
+  COMPLETION_GENERIC_FUNCTIONS+=" env-snapshot"
 fi # }}}
 alias SBF="source ~/.bashrc --force"
 export HISTIGNORE+=":is-installed:is-sourced:import-module"
 export PHISTORY_IGNORED_COMMANDS+="echoe:die"
-export -f is-installed is-sourced import-module echoe die remove-dups env-snapshot load-colors
+export -f is-installed is-os is-sourced import-module echoe die remove-dups env-snapshot load-colors

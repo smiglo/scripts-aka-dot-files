@@ -35,7 +35,7 @@ if [[ $1 == '@@' ]]; then # {{{
     echo "c i"
     echo "s start stop root exec clean rm irm replace ls build run commit advance"
     echo "container image images"
-    $IS_MAC && echo "attach-to-vm"
+    is-os mac && echo "attach-to-vm"
     ;; # }}}
   esac
   exit 0
@@ -67,7 +67,7 @@ advance) # {{{
   [[ $containerList == *". $cName "* ]] && docker container remove $cName
   docker container rename $cNameNext $cName;; # }}}
 attach-to-vm) # {{{
-  $IS_MAC || die "only on mac"
+  is-os mac || die "only on mac"
   case $1 in
   '')
     echoe "inspect large log files in /var/lib/docker/containers/"

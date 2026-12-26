@@ -25,7 +25,7 @@ reminder() { # @@ # {{{
     echo "$ret"
     return 0
   fi # }}}
-  $IS_MAC && tool="$BASH_PATH/messages.sh"
+  is-os mac && tool="$BASH_PATH/messages.sh"
   type $tool >/dev/null 2>&1 || $silent || eval $(die "Notifier tool [$tool] not found")
   local i= j= no= tool='/usr/bin/notify-send' verbose=">/dev/null 2>&1" be_verbose=false silent=false addAtP=true pd= pt=
   while [[ ! -z $1 ]]; do # {{{
@@ -224,7 +224,7 @@ reminder() { # @@ # {{{
     if [[ -e "$msg_wrapper" ]]; then
       echo "$msg_wrapper \"Reminder: $msg\""
     else
-      if ! $IS_MAC; then
+      if is-os linux; then
         echo "$tool -i starred -u critical 'Reminder: $msg'"
       else
         echo "$tool 'Reminder' '$msg'"

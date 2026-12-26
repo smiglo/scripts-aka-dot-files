@@ -84,7 +84,7 @@ byebye() { # {{{
   local ask=true overSSH=false pid= ip= sessionId=$XDG_SESSION_ID
   [[ $1 == '-' ]] && ask=false && shift
   if [[ -n $TMUX ]]; then
-    pid=$($ENV_SCRIPTS/tmux/tm.sh --is-ssh --pid) && overSSH=true
+    pid=$($SCRIPT_PATH/bin/tmux/tm.sh --is-ssh --pid) && overSSH=true
   elif [[ -n $SSH_CONNECTION ]]; then
     overSSH=true
     ip=$(echo $SSH_CONNECTION | awk '{print $1}')
@@ -190,10 +190,8 @@ fix-agent() { # @@ # {{{
     [[ $err == 0 ]] || eval $(die $err fix-agent "cannot start ssh-agent")
     keys="$(ssh-add -l)" || keys=
     [[ ! -z $keys ]] && echoe -f "$SSH_AGENT_PID: $(echo -e "$keys" | awk '{print $3}' | sort | tr '\n' ' ')" && return 0
-    if [[ ! -z $SSH_KEYS ]]; then
-      sshh-add --keys $SSH_KEYS
-      keys="$(ssh-add -l)" || keys=
-    fi
+    sshh-add --keys "${SSH_KEYS:--}"
+    keys="$(ssh-add -l)" || keys=
     [[ ! -z $keys ]] && echoe -f "$SSH_AGENT_PID: $(echo -e "$keys" | awk '{print $3}' | sort | tr '\n' ' ')" && return 0
     echoe -f "$SSH_AGENT_PID: no keys installed"
     return;;
@@ -310,7 +308,7 @@ up() { # {{{
   ( TERM='xterm-256color' command up "$@" )
 } # }}}
 # OS specifics # {{{
-if $IS_ARCH; then # {{{
+if is-os arch; then # {{{
   rebootF() { # {{{
     if [[ $(tty) == /dev/tty* ]]; then
       sudo /root/bin/utils.sh reboot "$@"

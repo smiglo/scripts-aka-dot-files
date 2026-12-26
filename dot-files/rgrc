@@ -1,2 +1,5 @@
 --colors
 match:fg:136
+-L
+--one-file-system
+--no-ignore-exclude

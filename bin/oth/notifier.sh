@@ -240,7 +240,7 @@ case $at in # {{{
 esac # }}}
 [[ -z $loop ]] && loop=false
 if [[ -z $bell_cmd ]]; then # {{{
-  if $IS_MAC; then
+  if is-os mac; then
     bell_cmd="${NOTIFICATOR_CMD:-afplay /System/Library/Sounds/Funk.aiff}"
     [[ -z $bell_cnt ]] && bell_cnt=${NOTIFICATOR_CNT:-3}
     [[ -z $bell_sleep ]] && bell_sleep=${NOTIFICATOR_SLEEP:-2}

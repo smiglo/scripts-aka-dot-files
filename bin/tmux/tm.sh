@@ -147,7 +147,7 @@ if [[ -z $1 ]]; then # {{{
       set -- --session --save
     fi
   else
-    pgrep tmux >/dev/null 2>&1 || tmux ls >/dev/null 2>&1 || tmux-startup.sh
+    pgrep tmux >/dev/null 2>&1 || tmux ls >/dev/null 2>&1 || $SCRIPT_PATH/bin/tmux/tmux-startup.sh
     $0 monitors
     set -- attach
   fi
@@ -437,7 +437,7 @@ float) # {{{
   t | toggle) mode="toggle";;
   esac; shift
   [[ -n $mode ]] || die "unknown mode"
-  $SCRIPT_PATH/bin/oth/tmux-floating-panes.sh "$mode" "$@";; # }}}
+  $SCRIPT_PATH/bin/tmux/tmux-floating-panes.sh "$mode" "$@";; # }}}
 install) # {{{
   [[ -n $TMUX ]] || exit 1
   tmux run-shell "~/.tmux/plugins/tpm/scripts/update_plugin_prompt.sh";; # }}}
@@ -450,7 +450,7 @@ is-ssh) # {{{
   done
   cpid="$(tmux list-clients -F '#{client_activity} #{client_pid}' | sort | sed -n '$s/.* //p')"
   [[ -n $cpid ]] || exit 1
-  if $IS_MAC; then
+  if is-os mac; then
     pstree -p $cpid | grep -q ' sshd:\?\($\| \)'
   else
     pstree -A -s $cpid | grep -q -e '---sshd\(-session\)---'
@@ -780,7 +780,7 @@ pane+pid) # {{{
   read paneId pidPane < <(tmux display-message -t "$pane" -pF '#{pane_id} #{pane_pid}')
   while true; do # {{{
     [[ -n $pidPane ]] || die -s=$silent "cannot get pid for '$pane'"
-    if $IS_MAC; then
+    if is-os mac; then
       pid="$(pgrep -P $pidPane | head -n1)"
     else
       pid="$(ps -g $pidPane -o "pid=" | sed -n 2p)"
@@ -821,7 +821,7 @@ pids) # {{{
   done
   fzf_prev() {
     p="$1"
-    if $IS_MAC; then
+    if is-os mac; then
       pstree $p
     else
       pstree -aUTp $p
@@ -835,7 +835,7 @@ pids) # {{{
     | while read i; do
         eval $i
         pidInfo=
-        if $IS_MAC; then
+        if is-os mac; then
           lPid=$(pgrep -P $pPid | tr '\n' ',')
           [[ -n $lPid ]] && read lPid pidInfo < <(ps -p $lPid -o "pid=,command=" 2>/dev/null | sed -n 1p)
         else

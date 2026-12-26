@@ -25,7 +25,7 @@ writer() { # {{{
   case $mode in
   TCP) # {{{
     local pOHost=$2 ncP="-N"
-    $IS_MAC && ncP="-c"
+    is-os mac && ncP="-c"
     dbg I "cfg: d-out: $dataOu, f-tmp: ${fTmp/$HOME/\~}, host: $pOHost, ncP: $ncP";; # }}}
   FIFO) # {{{
     dbg I "cfg: d-out: $dataOu, f-tmp: ${fTmp/$HOME/\~}";; # }}}
@@ -54,7 +54,7 @@ reader() { # {{{
   case $mode in
   TCP) # {{{
     local pIHost=$2 ncP=
-    $IS_MAC && ncP="-s"
+    is-os mac && ncP="-s"
     dbg I "cfg: d-out: $dataOu, f-tmp: ${fTmp/$HOME/\~}, host: $pIHost, ncP: $ncP";; # }}}
   FIFO) # {{{
     dbg I "cfg: d-out: $dataOu, f-tmp: ${fTmp/$HOME/\~}";; # }}}
@@ -102,7 +102,7 @@ if [[ -e $fPid ]]; then # {{{
 fi # }}}
 echo "$BASHPID" >$fPid
 dbg I "mode: $mode, pid: $BASHPID, delay: $delay"
-if ! $IS_DOCKER; then # {{{
+if ! is-os docker; then # {{{
   dataOu=$hostOu dataIn=$hostIn
   [[ $mode == "TCP" ]] && pOHost="127.0.0.1" && pIHost="127.0.0.1"
   # }}}

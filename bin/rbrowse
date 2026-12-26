@@ -22,7 +22,7 @@ fi # }}}
 get-vim-panes() { # {{{
   local pid= pane=
   while read pane pid; do
-    if ! $IS_MAC; then
+    if is-os linux; then
       pstree -Ac $pid | grep -q -e '[-]--vim'
     else
       pstree $pid | grep -q -i -e '[v]im'

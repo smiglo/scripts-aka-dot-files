@@ -7,7 +7,7 @@ getIcon() { # {{{
 } # }}}
 defaults() { # {{{
   # Make clipboard works in vim under tmux (OS/X) # {{{
-  ${IS_MAC:-false} && ${TMUX_MAC_USE_REATTACH:-true} && tmux set -qg default-command "reattach-to-user-namespace -l bash"
+  is-os mac && ${TMUX_MAC_USE_REATTACH:-true} && tmux set -qg default-command "reattach-to-user-namespace -l bash"
   # }}}
   # Lock & CMatrix # {{{
   [[ $UID != 0 ]] && type cmatrix >/dev/null 2>&1 && tmux set -qg lock-command "sshh-add --lock --tmux ${TMUX_LOCK_PRE_TIMEOUT:-60}"
@@ -228,7 +228,7 @@ status_git() { # @@ # {{{
   local gitdir="$(git rev-parse --path-format=absolute --git-dir)"
   [[ -n $gitdir ]] || return
   local confFile="$RUNTIME_PATH/tmux-git-status.bash"
-  $IS_DOCKER && confFile="$HOST/.runtime/tmux-git-status.bash"
+  is-os docker && confFile="$HOST/.runtime/tmux-git-status.bash"
   [[ -e $confFile ]] && source $confFile
   local b= stat= i=
   b="$(git symbolic-ref HEAD || git describe HEAD || echo "-")"
@@ -474,14 +474,6 @@ status_right_extra() { # @@ # {{{
     fi # }}}
   done # }}}
   printf "%b" "${ret# } "
-  if false; then # {{{
-    local title="$(tmux show -gv set-titles-string 2>/dev/null)"
-    if [[ -n $title ]]; then
-      title="${title//\\}"
-      [[ "$title" == *" " ]] && title="${title% }" || title="$title "
-      tmux set -g set-titles-string "$title"
-    fi
-  fi # }}}
   return 0
 } # }}}
 status_right() { # {{{
@@ -501,7 +493,7 @@ status_left_extra() { # {{{
     esac
     shift
   done # }}}
-  $ENV_SCRIPTS/tmux/tm.sh --is-ssh && overSSH=true
+  $SCRIPT_PATH/bin/tmux/tm.sh --is-ssh && overSSH=true
   if $checkSSH; then
     $overSSH && printf "%b" "$(getIcon ssh)"
     return 0
@@ -553,7 +545,7 @@ set_title_extra() { # {{{
   fi
   if (( EPOCHSECONDS - ts >= 120 )) && ${TMUX_STATUS_LEFT_CHECK_SSH:-true}; then
     ts=$EPOCHSECONDS
-    if $ENV_SCRIPTS/tmux/tm.sh --is-ssh; then
+    if $SCRIPT_PATH/bin/tmux/tm.sh --is-ssh; then
       isSsh=true
       [[ -n $sshIcon ]] || sshIcon=$(getIcon ssh)
     fi
@@ -564,7 +556,7 @@ set_title_extra() { # {{{
   printf '%b' "$body"
 } # }}}
 set_title() { # {{{
-  if ${TMUX_STATUS_LEFT_CHECK_SSH:-true} && ! $IS_VIRTUAL_OS; then
+  if ${TMUX_STATUS_LEFT_CHECK_SSH:-true} && ! is-os virt; then
     tmux set -qg set-titles-string "#($HOME/.tmux.bash set_title_extra)"
   elif [[ -n $TMUX_TITLE ]]; then
     tmux set -qg set-titles-string "$TMUX_TITLE"
@@ -601,7 +593,7 @@ plugins() { # {{{
     cnt="$(($cnt+1))"
   done
   tmux set -qg @fingers-key "f"
-  tmux set -qg @fingers-ctrl-action "cat - | $SCRIPT_PATH/bin/oth/tmux-xclip --put"
+  tmux set -qg @fingers-ctrl-action "cat - | $SCRIPT_PATH/bin/tmux/tmux-xclip --put"
   tmux run-shell ~/.tmux/plugins/tpm/tpm
 } # }}}
 select_marked_pane() { # @@ # {{{

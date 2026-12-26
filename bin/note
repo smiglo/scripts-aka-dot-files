@@ -75,7 +75,7 @@ while [[ ! -z $1 ]]; do # {{{
   --tmux) # {{{
     shift
     [[ ! -n $TMUX ]] && exit 1
-    tmux-popup -C "note --tmux-batch $@"
+    tmux-popup -C note --tmux-batch "$@"
     exit 0;; # }}}
   --tmux-batch) # {{{
     shift

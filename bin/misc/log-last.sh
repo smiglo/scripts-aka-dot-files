@@ -156,8 +156,8 @@ __util_loglast_extra() { # {{{
     echo "${comment:-$DEF_COMMENT}"
     return 0;; # }}}
   suspend) # {{{
-    $ENV_SCRIPTS/tmux/tm.sh --b-dump
-    $ENV_SCRIPTS/tmux/tm.sh --l-dump --all --file "susp-$(date +"$DATE_FMT").layout";; # }}}
+    $SCRIPT_PATH/bin/tmux/tm.sh --b-dump
+    $SCRIPT_PATH/bin/tmux/tm.sh --l-dump --all --file "susp-$(date +"$DATE_FMT").layout";; # }}}
   reset) # {{{
     if ${LOGLAST_CLEAN_TMP:-false}; then
       local resetFile="$TMP_MEM_PATH/log-last-reset.tmp"
@@ -916,11 +916,11 @@ loglast() { # {{{
           [[ $ts -gt 60 ]] && echo "pause-mod -$((ts / 60))" >>$CMD_FILE
         else
           notify-send "Time Tracker: Unpaused after $tsHMS due to inactivity" -u 'critical'
-          local currId=$($ENV_SCRIPTS/tmux/tm.sh --switch --get $(tmux list-panes -a -F '#S:#I.#P :: #{pane_title} :: #{pane_id}' | sed -n '/^MAIN.* :: Working Time :: /s/.* :: //p' | head -n1))
+          local currId=$($SCRIPT_PATH/bin/tmux/tm.sh --switch --get $(tmux list-panes -a -F '#S:#I.#P :: #{pane_title} :: #{pane_id}' | sed -n '/^MAIN.* :: Working Time :: /s/.* :: //p' | head -n1))
           if ! progress --wait 20s --key --msg "Accept a pause of $tsHMS due to inactivity" --no-err; then
             [[ $ts -gt 60 ]] && echo "pause-mod -$((ts / 60))" >>$CMD_FILE
           fi
-          $ENV_SCRIPTS/tmux/tm.sh --switch $currId
+          $SCRIPT_PATH/bin/tmux/tm.sh --switch $currId
         fi # }}}
       elif [[ $lastUnlock_s -gt $pt_s ]]; then # {{{
         if $pause_auto_unpause; then

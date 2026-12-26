@@ -6,12 +6,12 @@ mg() { # @@:new # {{{
     echo "+g"
     return 0
   fi # }}}
-  local cmd="rg" params="-Sn"
-  is-installed -w $cmd || { cmd="ag"; params=""; }
+  local cmd="rg" params=( -Sn -L --one-file-system )
+  is-installed -w $cmd || { cmd="ag"; params=( -f ); }
   while [[ -n $1 ]]; do # {{{
     case $1 in
     +g)
-      cmd="grep"; params="-rP"
+      cmd="grep"; params=( -rP )
       shift
       set -- "$@" .
       break;;
@@ -23,13 +23,13 @@ mg() { # @@:new # {{{
   } # }}}
   if [[ -t 1 ]]; then # {{{
     case $cmd in
-    ag) params+=" --color";;
-    *)  params+=" --color=always";;
+    ag) params+=( --color );;
+    *)  params+=( --color=always );;
     esac
   else
     out() { cat -; }
   fi # }}}
-  $cmd $params "$@" | out
+  $cmd "${params[@]}" "$@" | out
   return 0
 } # }}}
 gr() { # @@:new # {{{
@@ -37,16 +37,16 @@ gr() { # @@:new # {{{
     echo "+g"
     return 0
   fi # }}}
-  local cmd="rg" params="-S"
-  is-installed -w $cmd || { cmd="ag"; params=""; }
-  is-installed -w $cmd || { cmd="grep"; params="-iP"; }
+  local cmd="rg" params=( -S -L --one-file-system )
+  is-installed -w $cmd || { cmd="ag"; params=( -f ); }
+  is-installed -w $cmd || { cmd="grep"; params=( -iP ); }
   while [[ -n $1 ]]; do # {{{
     case $1 in
     +g)
-      cmd="grep"; params="-P"
+      cmd="grep"; params=( -P )
       shift; break;;
     *) break;;
     esac; shift
   done # }}}
-  $cmd $params "$@"
+  $cmd "${params[@]}" "$@"
 } # }}}

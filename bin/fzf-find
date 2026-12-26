@@ -35,13 +35,13 @@ fi # }}}
 
 depth="$(correctDepth "${FZF_MAX_DEPTH:-12}")"
 exclude_list="$CD_INTERACTIVE_EXCLUDE_LIST node_modules .venv* build tmp .git" exclude="$CD_INTERACTIVE_EXCLUDE"
-if $IS_VIRTUAL_OS; then # {{{
+if is-os virt; then # {{{
   exclude_list+=" host"
 fi # }}}
 for i in $exclude_list; do
   exclude+=" -E \"$i/*\" -E \"**/$i/*\""
 done
-if $IS_MAC || [[ $IS_DOCKER && -e "$HOST/Applications Library" ]] then # {{{
+if is-os mac || ( is-os docker && [[ -e "$HOST/Applications Library" ]] ) then # {{{
   exclude+=" -E \"Applications\ Library/*\""
 fi # }}}
 case $mode in

@@ -7,13 +7,13 @@ __xclip() { # {{{
   if [[ -z $mode ]] || $doSet; then # {{{
     export CLIP_CMD_PUT=
     export CLIP_CMD_GET=
-    if $IS_VIRTUAL_OS; then # {{{
+    if is-os virt; then # {{{
       mode='virtos'
-      if $IS_WSL; then
+      if is-os wsl; then
         CLIP_CMD_PUT="/mnt/c/Windows/System32/clip.exe"
         CLIP_CMD_GET="/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -noprofile Get-Clipboard | sed 's/\\s*$//' | sed -z -e 's/\s*\r\?\n$/\n/' -s'/\n\+$/\n/'"
       fi # }}}
-    elif $IS_ARCH && is-installed -w wl-copy; then
+    elif is-os arch && is-installed -w wl-copy; then
       mode='wlclip'
       CLIP_CMD_PUT="command wl-copy"
       CLIP_CMD_GET="command wl-paste"
@@ -21,7 +21,7 @@ __xclip() { # {{{
       mode='xclip'
       CLIP_CMD_PUT="command xclip -in -selection clipboard"
       CLIP_CMD_GET="command xclip -out -selection clipboard" # }}}
-    elif $IS_MAC && is-installed -w pbcopy; then # {{{
+    elif is-os mac && is-installed -w pbcopy; then # {{{
       mode='pbcopy'
       export CLIP_REATTACH=
       is-installed -w reattach-to-user-namespace && ${CLIP_USE_REATTACH:-false} && CLIP_REATTACH="reattach-to-user-namespace"
@@ -52,19 +52,26 @@ __xclip() { # {{{
   local tmuxP=
   [[ -n $TMUX ]] || tmuxP="-S ${TMUX_TMPDIR:-$HOME/.tmux/socket}/tmux-$UID/default"
   [[ -s $CLIP_FILE.env ]] && source $CLIP_FILE.env
+  params=()
   case $1 in
   --put) # {{{
     shift
     local f="-" checkSsh=true
-    while [[ ! -z $1 ]]; do
+    while [[ ! -z $1 ]]; do # {{{
       case $1 in
-      --no-ssh) checkSsh=false;;
-      *) f=$1;;
+      -S)
+        case $CLIP_MODE in
+        wlclip) params+=( --sensitive );;
+        esac;;
+      --no-ssh)
+        checkSsh=false;;
+      *)
+        f=$1;;
       esac; shift
-    done
+    done # }}}
     sed 's/\s*$//' "$f" | sed -z 's/\n\+$//' >$CLIP_FILE.put
     (( $(wc -l <$CLIP_FILE.put) == 0 )) || echo >>$CLIP_FILE.put
-    cat $CLIP_FILE.put | eval $CLIP_CMD_PUT
+    cat $CLIP_FILE.put | eval $CLIP_CMD_PUT "${params[@]}"
     tmux $tmuxP load-buffer -b clip $CLIP_FILE.put 2>/dev/null
     $updateClipFileOnPut && cp $CLIP_FILE.put $CLIP_FILE
     local clipSsh=$HOME/.tmp/clip.ssh
@@ -77,7 +84,7 @@ __xclip() { # {{{
       fi
     fi;; # }}}
   --get) # {{{
-    eval $CLIP_CMD_GET | tee >(tmux $tmuxP load-buffer -b clip /dev/stdin 2>/dev/null)
+    eval $CLIP_CMD_GET "${params[@]}" | tee >(tmux $tmuxP load-buffer -b clip /dev/stdin 2>/dev/null)
     ;; # }}}
   *) # {{{
     [[ $mode == 'plain' ]] && return 1
@@ -92,9 +99,9 @@ __xclip() { # {{{
     *) # {{{
       [[ $1 == '-' ]] && shift
       case $mode in
-      wlclip) wl-copy "$@";;
-      xclip) xclip "$@";;
-      pbcopy) $CLIP_REATTACH pbcopy "$@";;
+      wlclip) wl-copy "${params[@]}" "$@";;
+      xclip) xclip "${params[@]}" "$@";;
+      pbcopy) $CLIP_REATTACH pbcopy "${params[@]}" "$@";;
       *) return 1;;
       esac;; # }}}
     esac;; # }}}
@@ -103,7 +110,7 @@ __xclip() { # {{{
 xclip() { # @@ # {{{
   if [[ $1 == @@ ]]; then # {{{
     case ${4:-$3} in
-    --put) echo "--no-ssh @@-f FILE";;
+    --put) echo "-S --no-ssh @@-f FILE";;
     --save | -s) echo "BUFFER"; tmux list-buffers -F '#{buffer_name}';;
     *) echo "--put --get --save -s --tmux -t --tmux-to -tt -";;
     esac

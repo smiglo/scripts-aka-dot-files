@@ -21,16 +21,16 @@ is-enabled() { # {{{
     [[ ! "-$step" =~ "-Nsudo" ]] || ! $useSudo || return 1
     [[ ! "-$step" =~ "-gui" ]] || $hasGui || return 1
     [[ ! "-$step" =~ "-Ngui" ]] || ! $hasGui || return 1
-    [[ ! "-$step" =~ "-linux" ]] || $isLinux || return 1
-    [[ ! "-$step" =~ "-Nlinux" ]] || ! $isLinux || return 1
-    [[ ! "-$step" =~ "-mac" ]] || $IS_MAC || return 1
-    [[ ! "-$step" =~ "-Nmac" ]] || ! $IS_MAC || return 1
-    [[ ! "-$step" =~ "-docker" ]] || $IS_DOCKER || return 1
-    [[ ! "-$step" =~ "-Ndocker" ]] || ! $IS_DOCKER || return 1
-    [[ ! "-$step" =~ "-virtos" ]] || $IS_VIRTUAL_OS || return 1
-    [[ ! "-$step" =~ "-Nvirtos" ]] || ! $IS_VIRTUAL_OS || return 1
-    [[ ! "-$step" =~ "-wsl" ]] || $IS_WSL || return 1
-    [[ ! "-$step" =~ "-Nwsl" ]] || ! $IS_WSL || return 1
+    [[ ! "-$step" =~ "-linux" ]] || is-os linux || return 1
+    [[ ! "-$step" =~ "-Nlinux" ]] || ! is-os linux || return 1
+    [[ ! "-$step" =~ "-mac" ]] || is-os mac || return 1
+    [[ ! "-$step" =~ "-Nmac" ]] || ! is-os mac || return 1
+    [[ ! "-$step" =~ "-docker" ]] || is-os docker || return 1
+    [[ ! "-$step" =~ "-Ndocker" ]] || ! is-os docker || return 1
+    [[ ! "-$step" =~ "-virtos" ]] || is-os virt || return 1
+    [[ ! "-$step" =~ "-Nvirtos" ]] || ! is-os virt || return 1
+    [[ ! "-$step" =~ "-wsl" ]] || is-os wsl || return 1
+    [[ ! "-$step" =~ "-Nwsl" ]] || ! is-os wsl || return 1
     return 0
   ) || { log -s=$verbose "step $step disabled"; return 1; }
   return 0
@@ -64,16 +64,10 @@ if [[ $1 == "@@" ]]; then # @@:new # {{{
       echo "${ret:----}";; # }}}
     *) # {{{
       useSudo=${SETUP_ENV_USE_SUDO:-true}
-      hasGui=${SETUP_ENV_HAS_GUI:-true}
-      case $OS_KIND,$IS_VIRTUAL_OS in
-      *,true) hasGui=false;;
-      ubuntu,*) dpkg -l | grep -q "ubuntu-desktop" || hasGui=false;;
-      *)
-      esac
-      case $OS_KIND in
-      ubuntu | arch) isLinux=true;;
-      *) isLinux=false;;
-      esac
+      hasGui=$SETUP_ENV_HAS_GUI
+      if [[ -z $hasGui ]]; then
+        is-os gui && hasGui=true || hasGui=false
+      fi
       log() { : ; }
       list=
       declare -A stepsList=()
@@ -152,20 +146,20 @@ is-os-allowed() { # {{{
   log $doLog -s=$verbose "$caller - checking range: $@"
   for i; do
     case $i in
-    +docker) $IS_DOCKER || ret=1;;
-    -docker) ! $IS_DOCKER || ret=1;;
-    +virt-os) $IS_VIRTUAL_OS || ret=1;;
-    -virt-os) ! $IS_VIRTUAL_OS || ret=1;;
-    +wsl) $IS_WSL || ret=1;;
-    -wsl) ! $IS_WSL || ret=1;;
-    +gui) $hasGui || ret=1;;
-    -gui) ! $hasGui || ret=1;;
+    +docker) is-os docker || ret=1;;
+    -docker) ! is-os docker || ret=1;;
+    +virt-os) is-os virt || ret=1;;
+    -virt-os) ! is-os virt || ret=1;;
+    +wsl) is-os wsl || ret=1;;
+    -wsl) ! is-os wsl || ret=1;;
+    +gui) is-os gui || ret=1;;
+    -gui) ! is-os gui || ret=1;;
     +sudo) $useSudo || ret=1;;
     -sudo) ! $useSudo || ret=1;;
-    +linux) $isLinux || ret=1;;
-    -linux) ! $isLinux || ret=1;;
-    +mac) $IS_MAC || ret=1;;
-    -mac) ! $IS_MAC || ret=1;;
+    +linux) is-os linux  || ret=1;;
+    -linux) ! is-os linux || ret=1;;
+    +mac) is-os mac || ret=1;;
+    -mac) ! is-os mac || ret=1;;
     +p=*) [[ " $profiles " == *" ${i#-p=} *" ]] || ret=1;;
     -p=*) ! [[ " $profiles " == *" ${i#-p=} *" ]] || ret=1;;
     *) hosts[$1]=;;
@@ -325,40 +319,55 @@ include-config() { # {{{
   ref+=" $( get-steps $1 $2)"
 } # }}}
 os-install() { # {{{
-  local os=$OS_KIND
-  if [[ -z $os ]]; then # {{{
-    if [[ $OSTYPE == darwin* ]]; then
-      os="mac"
-    else
-      os=$(source /etc/os-release; echo $ID)
-    fi
-  fi # }}}
-  local sudoC="sudo"
-  (( UID )) || sudoC=
-  case $os in
-  ubuntu) $sudoC apt-get install -y --no-install-recommends --fix-missing "$@" || { log "apt failed"; return 1; };;
-  arch) $sudoC pacman -Sy --needed "$@" || { log "pacman failed"; return 1; };;
-  fedora) $sudoC dnf install "$@" || { log "dnf failed"; return 1; };;
+  case $OS_KIND in
+  ubuntu)
+    is-installed -w apt-get || { log "apt not installed"; return 1; }
+    is-os docker && export DEBIAN_FRONTEND="noninteractive"
+    $sudoC apt-get install -y --no-install-recommends --fix-missing "$@" || { log "apt failed"; return 1; };;
+  arch)
+    is-installed -w pacman || { log "pacman not installed"; return 1; }
+    $sudoC pacman -Sy --needed "$@" || { log "pacman failed"; return 1; };;
+  fedora)
+    is-installed -w dnf || { log "dnf not installed"; return 1; }
+    $sudoC dnf install "$@" || { log "dnf failed"; return 1; };;
   mac)
-    if ${SETUP_ENV_BREW_SUDO:-false}; then
-      brew install -y "$@" || { log "brew failed"; return 1; }
-    else
-      $sudoC brew install -y "$@" || { log "brew failed"; return 1; }
-    fi;;
+    is-installed -w brew || { log "brew not installed"; return 1; }
+    brew install -y "$@" || { log "brew failed"; return 1; };;
   *) log "undefined OS"; return 1;
   esac
 } # }}}
 check-list() { # {{{
-  local name=$1 i= list=
+  local checkMap=true
+  [[ $1 == "-" ]] && checkMap=false && shift
+  local name=$1 i= list= j=
   shift
   local -n refList=$name
   (( ${#refList[*]} )) || { log -s=$verbose - "nothing to install"; return 0; }
   for i in ${!refList[@]}; do
-    list+=" ${refList[$i]:-$i}"
+    for j in ${refList[$i]:-$i}; do
+      if $checkMap; then
+        [[ ${packageMap[$j]} == "-" ]] && continue
+        list+=" ${packageMap[$j]:-$j}"
+      else
+        list+=" $j"
+      fi
+    done
   done
   list="${list# }"
   check-fingerprint "$list" $name || { log -s=$verbose - "nothing new to install"; return 0; }
   echo "$list"
+} # }}}
+util-gh-get-latest() { # {{{
+  local from="$1" repo="$2"
+  if [[ ! -e $repo ]] || $force; then
+    rm -rf $repo $repo.tgz $from-$repo-*
+    curl -sfSL https://api.github.com/repos/$from/$repo/releases/latest \
+    | grep "tarball_url" | cut -d '"' -f 4 \
+    | xargs curl -sfSL -o $repo.tgz || return 1
+    tar xzf $repo.tgz
+    rm $repo.tgz
+    mv $from-$repo* $repo
+  fi
 } # }}}
 # }}}
 # install steps: core & packages, order matters # {{{
@@ -369,8 +378,6 @@ install-packages() { # {{{
   [[ -n $list ]] || return 0
   case $OS_KIND in
   ubuntu) # {{{
-    local sudoC="sudo"
-    (( UID )) || sudoC=
     is-os-allowed +sudo || (( UID == 0 )) || { log "no sudo"; return 1; }
     if ! is-installed -w add-apt-repository; then
       log "no add-apt-repository, installing it first"
@@ -404,6 +411,7 @@ install-packages() { # {{{
   esac
   log -s=$verbose "$list"
   os-install $list || return 1
+  ! is-os-allowed +sudo || is-installed -w sudo || { log "'sudo' command not installed"; return 1; }
 } # }}}
 install-basics() { # {{{
   check-fingerprint "$(declare -p dotFilesBasicList)" basics || { log -s=$verbose "nothing new to install"; return 0; }
@@ -485,23 +493,28 @@ install-tmux-fingers() { # {{{
   $force || [[ ! -e $HOME/.tmux/plugins/tmux-fingers ]] || return 0
   (
     cd $HOME/.tmux/plugins
-    git clone https://git::@github.com/morantron/tmux-fingers || { log "cannot clone"; return 1; }
+    rm -rf tmux-fingers
+    git clone --single-branch --depth 2 https://git::@github.com/morantron/tmux-fingers || { log "cannot clone"; return 1; }
     set -e
     cd tmux-fingers
-    if $IS_DOCKER && [[ $(uname -m) == 'aarch64' ]]; then
-      is-os-allowed +sudo || return 1
+    if is-os docker && [[ $(uname -m) == 'aarch64' ]] && [[ $OS_KIND == "ubuntu" ]]; then
+      is-os-allowed +sudo || (( UID == 0 )) || return 1
       log "installing with crystal"
-      sudo apt-get update
-      which gpg >/dev/null 2>&1 || sudo apt-get install -y gpg
-      curl -fsSL https://packagecloud.io/84codes/crystal/gpgkey | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/84codes_crystal.gpg > /dev/null
+      $sudoC apt-get update
+      which gpg >/dev/null 2>&1 || $sudoC apt-get install -y gpg
+      curl -fsSL https://packagecloud.io/84codes/crystal/gpgkey | gpg --dearmor | $sudoC tee /etc/apt/trusted.gpg.d/84codes_crystal.gpg > /dev/null
       . /etc/os-release
-      echo "deb https://packagecloud.io/84codes/crystal/$ID $VERSION_CODENAME main" | sudo tee /etc/apt/sources.list.d/84codes_crystal.list
-      sudo apt-get update
-      sudo apt-get install -y crystal
-      sudo rm -f /etc/apt/sources.list.d/84codes_crystal.list
-      which tmux >/dev/null 2>&1 tmux && ./install-wizard.sh install-from-source
+      echo "deb https://packagecloud.io/84codes/crystal/$ID $VERSION_CODENAME main" | $sudoC tee /etc/apt/sources.list.d/84codes_crystal.list
+      $sudoC apt-get update
+      $sudoC apt-get install -y crystal
+      $sudoC rm -f /etc/apt/sources.list.d/84codes_crystal.list
+      if is-installed -w tmux; then
+        ./install-wizard.sh install-from-source
+      fi
     else
-      which tmux >/dev/null 2>&1 tmux && ./install-wizard.sh download-binary
+      if is-installed -w tmux; then
+        ./install-wizard.sh download-binary
+      fi
     fi
   )
   (( $? == 0 )) || { "tmux-fingers: installation failed"; return 1; }
@@ -512,10 +525,8 @@ install-dot-files() { # {{{
   if [[ -z $1 ]]; then
     check-fingerprint "$(declare -p dotFilesList)" dot-files || { log -s=$verbose "nothing new to install"; return 0; }
   fi
-  local i=
   log -s=$verbose "list: $(declare -p list)"
-  local sudoC="sudo"
-  (( UID )) || sudoC=
+  local i=
   for i in ${!list[*]}; do
     local dst="${list[$i]:-.${i##*/}}" dstForSudo= src="$i" doLink=true
     [[ $dst == @* ]] && doLink=false && dst="${dst#@}"
@@ -628,7 +639,6 @@ logFile=$confDir/setup-env.log
 force=false
 hasGui=
 useSudo=
-isLinux=true
 profiles=
 installTS=$EPOCHSECONDS
 boldOnError=false
@@ -768,9 +778,9 @@ if $boldOnError; then
   set -e
 fi
 log -s=$verbose "[    ]         sourcing environment basics"
+source $SCRIPT_PATH/bash/essentials
 source $SCRIPT_PATH/bash/runtime.basic
 source $SCRIPT_PATH/bash/completion.basic
-source $SCRIPT_PATH/bash/essentials
 source $SCRIPT_PATH/bash/runtime
 profilesPath="$ENV_PATH/profiles"
 for p in $profiles; do
@@ -783,24 +793,18 @@ done
 log -s=$verbose "[done]         sourcing environment basics"
 # }}}
 # setup # {{{
-case $OS_KIND in # {{{
-ubuntu | arch) isLinux=true;;
-*) isLinux=false
-esac # }}}
-if [[ -z $useSudo ]]; then # {{{
-  useSudo=${SETUP_ENV_USE_SUDO:-true}
-fi
-! $useSudo || which sudo >/dev/null 2>&1 || useSudo=false
-# }}}
+# sudo # {{{
+[[ -z $useSudo ]] && useSudo=${SETUP_ENV_USE_SUDO:-true}
+sudoC=
+is-os-allowed +sudo && (( UID )) && sudoC="sudo" # }}}
+# gui # {{{
+hasGui=${hasGui:-$SETUP_ENV_HAS_GUI}
 if [[ -z $hasGui ]]; then # {{{
-  hasGui=${SETUP_ENV_HAS_GUI:-true}
-  case $OS_KIND,$IS_VIRTUAL_OS in
-  *,true) hasGui=false;;
-  ubuntu,*) dpkg -l | grep -q "ubuntu-desktop" || hasGui=false;;
-  esac
-fi # }}}
+  is-os gui && hasGui=true || hasGui=false
+fi # }}} # }}}
 declare -A packages=()
 declare -A packagesEssential=()
+declare -A packageMap=()
 declare -A binMiscList=()
 declare -A dotFilesBasicList=()
 declare -A dotFilesList=()
@@ -835,8 +839,6 @@ $initCoreEnv && updateAll=false
 # }}}
 # log # {{{
 log -s=$verbose "state        : os: $OS_KIND, gui: $hasGui, sudo: $useSudo"
-log -s=$verbose "             : linux: $isLinux, arch: $IS_ARCH, mac: $IS_MAC"
-log -s=$verbose "             : virt: $IS_VIRTUAL_OS, docker: $IS_DOCKER, wsl: $IS_WSL"
 log -s=$verbose "force        : $force"
 log -s=$verbose "backupTS     : $installTS"
 log -s=$verbose "init-core    : $initCoreEnv"
@@ -848,6 +850,7 @@ log -s=$printEnv "stepsList    : $(declare -p stepsList)"
 log -s=$printEnv "coreEnv      : $(declare -p coreEnv)"
 log -s=$printEnv "packages     : $(declare -p packages)"
 log -s=$printEnv "packagesEsse : $(declare -p packagesEssential)"
+log -s=$printEnv "packageMap   : $(declare -p packageMap)"
 log -s=$printEnv "binMiscList  : $(declare -p binMiscList)"
 log -s=$printEnv "dotBasicList : $(declare -p dotFilesBasicList)"
 log -s=$printEnv "dotFilesList : $(declare -p dotFilesList)"

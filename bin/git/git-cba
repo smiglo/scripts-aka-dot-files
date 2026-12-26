@@ -12,7 +12,7 @@ backup=false use_smart=true useFirst=false autoQuit=false askQuit=true autoMode=
 # Submodules # {{{
 (
   sm= err=0
-  while read i; do
+  while read i; do # {{{
     case $i in
     Entering\ *) # {{{
       sm=$(echo $i | awk '{print $2}' | sed "s/'//g");; # }}}
@@ -27,7 +27,21 @@ backup=false use_smart=true useFirst=false autoQuit=false askQuit=true autoMode=
       [[ $err != 0 ]] && exit $err
       sm=;; # }}}
     esac
-  done < <(git submodule foreach --recursive git status --short)
+  done < <(git submodule foreach --recursive git status --short) # }}}
+  if [[ $(git rev-parse --show-toplevel) == "$SCRIPT_PATH" ]]; then # {{{
+    (
+      shopt -s nullglob
+      for p in $PROFILES_PATH/*; do
+        p="$(readlink -f "$p")"
+        [[ -e "$p"/.git ]] || continue
+        (
+          cd "$p"
+          [[ -z $(git status --short) ]] && exit 0
+          git cba $@ --no-backup </dev/tty >/dev/tty
+        )
+      done
+    )
+  fi # }}}
 ) # }}}
 while [[ ! -z $1 ]]; do # {{{
   case $1 in
@@ -52,6 +66,7 @@ while [[ ! -z $1 ]]; do # {{{
   esac
   shift
 done # }}}
+[[ -z $(git status --short) ]] && exit 0
 [[ $(git rev-list HEAD --count --first-parent) -lt $cnt ]] && cnt=$(($(git rev-list HEAD --count --first-parent)-1))
 curHead="$(git log -1 --pretty=%h)"
 fzf_p="--height=80% --layout=reverse-list --no-sort +m --ansi -1 -0 \

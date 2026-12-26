@@ -34,8 +34,8 @@ export CPurple='[0;35m'
 export CCyan='[0;36m'
 export CWhite='[0;37m'
 # }}}
-case $TERM,$OS_KIND,$IS_DOCKER in
-alacritty* | *-256color* | *,arch,* | *,true) # {{{
+case $TERM,$OS_KIND,$(is-os docker && echo "docker") in # (
+alacritty* | *-256color* | *,arch,* | *,docker) # {{{
   # 256 Colors # {{{
   export CSearch='[38;5;214m'
   export CHLSearch='[38;5;208m'

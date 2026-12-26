@@ -8,7 +8,7 @@ fi # }}}
 TARGET_SUBNETS="HOME HOME_WORK"
 
 get_interfaces() { # {{{
-  if $IS_MAC; then
+  if is-os mac; then
     ifconfig -l
   else
     find /sys/class/net -mindepth 1 -maxdepth 1 -printf '%P ' 2>/dev/null
@@ -16,7 +16,7 @@ get_interfaces() { # {{{
 } # }}}
 get_iface_ip() { # {{{
   local ifa="$1"
-  if $IS_MAC; then
+  if is-os mac; then
     ifconfig "$ifa" 2>/dev/null | awk '$1 == "inet" {print $2; exit}'
   else
     ip -4 -brief addr show dev "$ifa" 2>/dev/null | awk '{split($3, a, "/"); print a[1]}'
@@ -24,7 +24,7 @@ get_iface_ip() { # {{{
 } # }}}
 get_default_gw() { # {{{
   local ifa="$1"
-  if $IS_MAC; then
+  if is-os mac; then
     route -n get default 2>/dev/null | awk -v ifa="$ifa" '$1 == "gateway:" {gw=$2} $1 == "interface:" && $2 == ifa {print gw}'
   else
     ip route show dev "$ifa" default 2>/dev/null | awk '$1 == "default" {print $3; exit}'
@@ -32,7 +32,7 @@ get_default_gw() { # {{{
 } # }}}
 get_gw_mac() { # {{{
   local ifa="$1" gwAddr="$2" mac=
-  if $IS_MAC; then
+  if is-os mac; then
     mac="$(arp -i "$ifa" -n "$gwAddr" 2>/dev/null | awk 'NR = 1 {print $4; exit}')"
   else
     mac="$(arp -i "$ifa" -n "$gwAddr" 2>/dev/null | awk 'NR > 1 {print $3; exit}')"

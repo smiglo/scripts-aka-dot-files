@@ -42,7 +42,7 @@ if [[ "$1" == 'login' ]]; then
       msg="$(echo "$msg" | xargs)"
       rest="$(echo "$rest" | xargs)"
       IFS='|' read icon timeout rest<<<$(echo "$rest")
-      if $IS_MAC; then
+      if is-os mac; then
         terminal-notifier -title "$title" -message "${msg:-$title}" 1>/dev/null 2>&1
       else
         notify-send -i "${icon:-emblem-important}" $([[ ! -z $timeout ]] && echo -t $timeout) -u 'critical' "$title" "$msg"
@@ -51,7 +51,7 @@ if [[ "$1" == 'login' ]]; then
     done
     log "Exiting"
   }
-  if ( $IS_MAC && which terminal-notifier >/dev/null 2>&1 ) || which notify-send >/dev/null 2>&1; then
+  if ( is-os mac && which terminal-notifier >/dev/null 2>&1 ) || which notify-send >/dev/null 2>&1; then
     log "Starting"
     _msg_receiver_
   else

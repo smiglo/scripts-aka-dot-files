@@ -2,7 +2,7 @@
 # vim: fdl=0
 
 if [[ $1 == '@@' ]]; then # @@:new # {{{
-  $IS_MAC && echo "---" && exit 0
+  is-os mac && echo "---" && exit 0
   case ${3:-$2} in
   -c | --connect | conn | c | connect)
     eval declare -A netBbsids=( $WIFI_BBSIDS )
@@ -15,7 +15,7 @@ if [[ $1 == '@@' ]]; then # @@:new # {{{
   exit 0
 fi # }}}
 
-$IS_MAC && die "Not implemented"
+is-os mac && die "Not implemented"
 is-installed -w nmcli || die "nmcli not installed"
 
 cmd=${1:-list}

@@ -49,13 +49,13 @@ if [[ ! -z "$UNICODE_EXTRA_CHARS_FILE" && ! -e "$UNICODE_EXTRA_CHARS_FILE" ]]; t
 fi # }}}
 # fzf override # {{{
 $FZF_INSTALLED && [[ -n $PS1 ]] && source $BASH_PATH/fzf-ext # }}}
-if $IS_DOCKER; then # {{{
-  if ! $IS_VSCODE && $BASHRC_FULL_START; then # {{{
+if is-os docker; then # {{{
+  if ! is-os vscode && $BASHRC_FULL_START; then # {{{
     $ENV_SCRIPTS/docker-tools/clipboard-docker.sh &
     disown $!
   fi # }}}
 fi # }}}
-if $IS_VSCODE; then # {{{
+if is-os vscode; then # {{{
   set-utils -h "$APPS_CFG_PATH/vscode" +basic +hist +remember-conf-dir=.remb +note-file=notes.txt
 fi # }}}
 unset -f set-utils

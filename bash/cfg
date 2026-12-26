@@ -106,12 +106,12 @@ if [[ ! -z $EPOCHREALTIME ]]; then
   PS0+='\[${PWD:$((PS0_time=${EPOCHREALTIME/[,.]}, 0)):0}\]'
 fi
 PS1_STATUS=
-if $IS_VSCODE; then # {{{
+if is-os vscode; then # {{{
   export PS1_CFG_ADD_GIT=true
   export PS1_CFG_ADD_SEPARATOR=false
   export PS1_CFG_ADD_SPLIT=false
   export PS1_SSH_CHANGE=false # }}}
-elif $IS_DOCKER; then # {{{
+elif is-os docker; then # {{{
   [[ -z $TMUX ]] && export PS1_STATUS="short_git_ssh:default"
   [[ -z $PS1_HOSTNAME ]] && export PS1_HOSTNAME=${HOSTNAME:0:3} # }}}
 elif [[ " $PERS_USERS " != *\ $USER\ * && $USER != 'root' ]]; then # {{{
@@ -122,14 +122,6 @@ if [[ -n "$SSH_CLIENT" && ! -n $TMUX ]]; then
 fi
 [[ -z $PS1_STATUS ]] && export PS1_STATUS="short_git:default"
 # }}}
-# CapsLock <-> Ctrl # {{{
-if false && ! $IS_MAC && [[ -n $DISPLAY ]]; then
-  is-installed -w setxkbmap >/dev/null 2>&1 && setxkbmap -option 'caps:ctrl_modifier'
-  if is-installed -w xcape >/dev/null 2>&1; then
-    killall xcape >/dev/null 2>&1
-    xcape -e "${CAPS_KEY:-Caps_Lock}=Escape"
-  fi
-fi # }}}
 # Disable stopping terminal by C-S # {{{
 if type stty >/dev/null 2>&1; then
   stty -ixon 2>/dev/null

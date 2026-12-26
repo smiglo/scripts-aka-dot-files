@@ -221,10 +221,10 @@ __cd_util_mode_interactive() { # {{{
   local fzf_key_show_hidden='ctrl-f' fzf_key_upper="ctrl-u" fzf_key_into="ctrl-e" fzf_key_orig="ctrl-o" fzf_key_refresh="ctrl-r" fzf_key_last="ctrl-l"
   local orgDst="$PWD" lastDst=
   local exclude_list="$CD_INTERACTIVE_EXCLUDE_LIST node_modules .venv* build tmp .cache" exclude="$CD_INTERACTIVE_EXCLUDE"
-  if $IS_MAC || $IS_DOCKER; then # {{{
+  if is-os mac docker; then # {{{
     exclude_list+=" Applications Library"
   fi # }}}
-  if $IS_VIRTUAL_OS; then # {{{
+  if is-os virt; then # {{{
     exclude_list+=" host"
   fi # }}}
   for i in $exclude_list; do

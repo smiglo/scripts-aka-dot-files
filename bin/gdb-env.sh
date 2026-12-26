@@ -22,7 +22,7 @@ gdbenv() { # @@ # {{{
         echo "$l";; # }}}
       *) # {{{
         echo "--set-env"
-        $IS_DOCKER && [[ $(uname -m) == 'x86_64' && -e $HOST/Library/com.apple.AppleMediaServices ]] && echo "--rosetta"
+        is-os docker && [[ $(uname -m) == 'x86_64' && -e $HOST/Library/com.apple.AppleMediaServices ]] && echo "--rosetta"
         ;; # }}}
       esac;;
     esac
@@ -62,7 +62,7 @@ gdbenv() { # @@ # {{{
     done # }}}
     ;; # }}}
   --rosetta) # {{{
-    if ! $IS_DOCKER || [[ $(uname -m) != 'x86_64' || ! -e $HOST/Library/com.apple.AppleMediaServices ]]; then
+    if ! is-os docker || [[ $(uname -m) != 'x86_64' || ! -e $HOST/Library/com.apple.AppleMediaServices ]]; then
       eval $(die "only for x86-64 docker on mac")
     fi
     shift
