@@ -14,9 +14,9 @@ declare -a files=( # {{{
   $BASH_PATH/runtime-post:--force
   $BASH_PATH/unicode
 )
-$IS_VIRTUAL_OS && files+=( $BASH_PATH/runtime-virtos.bash )
+is-os virt && files+=( $BASH_PATH/runtime-virtos.bash )
 files+=( $(find $RUNTIME_PATH -maxdepth 1 -type f -name '*.bash') )
-$IS_DOCKER && [[ ! -e $RUNTIME_PATH/runtime-common.bash && -e $HOST/.runtime/runtime-common.bash ]] && files+=( "$HOST/.runtime/runtime-common.bash" )
+is-os docker && [[ ! -e $RUNTIME_PATH/runtime-common.bash && -e $HOST/.runtime/runtime-common.bash ]] && files+=( "$HOST/.runtime/runtime-common.bash" )
 for i in $PROFILES_PATH/*; do
   [[ -e $i ]] || continue
   files+=( $(find -L $i -maxdepth 1 -type f \( -name 'cfg' -o -name 'runtime' -o -name '*.bash' \) ) )

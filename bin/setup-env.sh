@@ -21,25 +21,31 @@ is-enabled() { # {{{
     [[ ! "-$step" =~ "-Nsudo" ]] || ! $useSudo || return 1
     [[ ! "-$step" =~ "-gui" ]] || $hasGui || return 1
     [[ ! "-$step" =~ "-Ngui" ]] || ! $hasGui || return 1
-    [[ ! "-$step" =~ "-linux" ]] || $isLinux || return 1
-    [[ ! "-$step" =~ "-Nlinux" ]] || ! $isLinux || return 1
-    [[ ! "-$step" =~ "-mac" ]] || $IS_MAC || return 1
-    [[ ! "-$step" =~ "-Nmac" ]] || ! $IS_MAC || return 1
-    [[ ! "-$step" =~ "-docker" ]] || $IS_DOCKER || return 1
-    [[ ! "-$step" =~ "-Ndocker" ]] || ! $IS_DOCKER || return 1
-    [[ ! "-$step" =~ "-virtos" ]] || $IS_VIRTUAL_OS || return 1
-    [[ ! "-$step" =~ "-Nvirtos" ]] || ! $IS_VIRTUAL_OS || return 1
-    [[ ! "-$step" =~ "-wsl" ]] || $IS_WSL || return 1
-    [[ ! "-$step" =~ "-Nwsl" ]] || ! $IS_WSL || return 1
+    [[ ! "-$step" =~ "-linux" ]] || is-os linux || return 1
+    [[ ! "-$step" =~ "-Nlinux" ]] || ! is-os linux || return 1
+    [[ ! "-$step" =~ "-mac" ]] || is-os mac || return 1
+    [[ ! "-$step" =~ "-Nmac" ]] || ! is-os mac || return 1
+    [[ ! "-$step" =~ "-docker" ]] || is-os docker || return 1
+    [[ ! "-$step" =~ "-Ndocker" ]] || ! is-os docker || return 1
+    [[ ! "-$step" =~ "-virtos" ]] || is-os virt || return 1
+    [[ ! "-$step" =~ "-Nvirtos" ]] || ! is-os virt || return 1
+    [[ ! "-$step" =~ "-wsl" ]] || is-os wsl || return 1
+    [[ ! "-$step" =~ "-Nwsl" ]] || ! is-os wsl || return 1
     return 0
   ) || { log -s=$verbose "step $step disabled"; return 1; }
   return 0
 } # }}}
 
+gitSyncTag="tmp/sync/setup-env"
+
 if [[ $1 == "@@" ]]; then # @@:new # {{{
   [[ -n $APPS_CFG_PATH ]] || APPS_CFG_PATH=${RUNTIME_PATH:-$HOME/.runtime}/apps
   appPath="$APPS_CFG_PATH/setup-env"
   case " $@ " in
+  *" --just-mark "*) # {{{
+    echo "skip-update --tag --tag=u --tag=f --tag=b --tag=$gitSyncTag/";; # }}}
+  *" --whats-new "*) # {{{
+    echo "l last orig u update f full master devel";; # }}}
   *" --add-note "* | *" --add-update "*) # {{{
     case $2 in
     -p)
@@ -64,16 +70,10 @@ if [[ $1 == "@@" ]]; then # @@:new # {{{
       echo "${ret:----}";; # }}}
     *) # {{{
       useSudo=${SETUP_ENV_USE_SUDO:-true}
-      hasGui=${SETUP_ENV_HAS_GUI:-true}
-      case $OS_KIND,$IS_VIRTUAL_OS in
-      *,true) hasGui=false;;
-      ubuntu,*) dpkg -l | grep -q "ubuntu-desktop" || hasGui=false;;
-      *)
-      esac
-      case $OS_KIND in
-      ubuntu | arch) isLinux=true;;
-      *) isLinux=false;;
-      esac
+      hasGui=$SETUP_ENV_HAS_GUI
+      if [[ -z $hasGui ]]; then
+        is-os gui && hasGui=true || hasGui=false
+      fi
       log() { : ; }
       list=
       declare -A stepsList=()
@@ -107,6 +107,7 @@ if [[ $1 == "@@" ]]; then # @@:new # {{{
           echo "$steps"
           exit 0
         fi
+        compl-get-args "@@:pre-main" < "$0"
         compl-get-args "@@:main" < "$0"
         for s in $steps; do
           stepsList[$s]=
@@ -152,20 +153,20 @@ is-os-allowed() { # {{{
   log $doLog -s=$verbose "$caller - checking range: $@"
   for i; do
     case $i in
-    +docker) $IS_DOCKER || ret=1;;
-    -docker) ! $IS_DOCKER || ret=1;;
-    +virt-os) $IS_VIRTUAL_OS || ret=1;;
-    -virt-os) ! $IS_VIRTUAL_OS || ret=1;;
-    +wsl) $IS_WSL || ret=1;;
-    -wsl) ! $IS_WSL || ret=1;;
-    +gui) $hasGui || ret=1;;
-    -gui) ! $hasGui || ret=1;;
+    +docker) is-os docker || ret=1;;
+    -docker) ! is-os docker || ret=1;;
+    +virt-os) is-os virt || ret=1;;
+    -virt-os) ! is-os virt || ret=1;;
+    +wsl) is-os wsl || ret=1;;
+    -wsl) ! is-os wsl || ret=1;;
+    +gui) is-os gui || ret=1;;
+    -gui) ! is-os gui || ret=1;;
     +sudo) $useSudo || ret=1;;
     -sudo) ! $useSudo || ret=1;;
-    +linux) $isLinux || ret=1;;
-    -linux) ! $isLinux || ret=1;;
-    +mac) $IS_MAC || ret=1;;
-    -mac) ! $IS_MAC || ret=1;;
+    +linux) is-os linux  || ret=1;;
+    -linux) ! is-os linux || ret=1;;
+    +mac) is-os mac || ret=1;;
+    -mac) ! is-os mac || ret=1;;
     +p=*) [[ " $profiles " == *" ${i#-p=} *" ]] || ret=1;;
     -p=*) ! [[ " $profiles " == *" ${i#-p=} *" ]] || ret=1;;
     *) hosts[$1]=;;
@@ -212,17 +213,17 @@ check-fingerprint() { # {{{
 } # }}}
 bck() { # {{{
   local mode="backup" message=false
-  while [[ -n $1 ]]; do
+  while [[ -n $1 ]]; do # {{{
     case $1 in
     --clean) mode="cleaning";;
     --msg) message=true;;
     *) break;;
     esac; shift
-  done
+  done # }}}
   local i=$1 iBak="$1-$installTS.bak"
   [[ -e $i ]] || return 0
   case $mode in
-  backup)
+  backup) # {{{
     rm -f $i-*.bak
     if [[ ! -h $i && -s $i ]]; then
       iBak="$i-$installTS.bak"
@@ -230,23 +231,49 @@ bck() { # {{{
       mv $i $iBak
     else
       rm -f $i
-    fi;;
-  cleaning)
+    fi;; # }}}
+  cleaning) # {{{
     if [[ -f $iBak ]]; then
       if [[ $(sha1sum $iBak | cut -d' ' -f1) == $(sha1sum $i | cut -d' ' -f1) ]]; then
         log -s=$verbose "cleaning backup: $iBak"
         rm -f $iBak
       else
         log "$i -> $iBak"
+        local bF="$confDir/dot-backup-$installTS.sh"
+        if [[ ! -e $bF ]]; then
+          cat <<EOF >$bF
+#!/usr/bin/env bash
+
+EOF
+          chmod +x $bF
+        fi
+        cat <<EOF >>$bF
+if [[ -e $iBak ]]; then
+  vimdiff $i $iBak || exit 0
+  rm $iBak
+fi
+EOF
       fi
-    fi;;
+    fi;; # }}}
   esac
 } # }}}
 appender() { # {{{
-  local comment=
+  extend_file() { # {{{
+    local dst="$1"
+    case $extendMethod in
+    append) cat - >>"$dst";;
+    prepend)
+      local tmpFile="$TMP_MEM_PATH/appeneder.$$"
+      cat - >"$tmpFile" || exit 1
+      [[ -s "$dst" ]] && cat "$dst" >>"$tmpFile"
+      mv "$tmpFile" "$dst";;
+    esac
+  } # }}}
+  local comment= extendMethod="append"
   while [[ -n $1 ]]; do
     case $1 in
     -c) comment="$2"; shift;;
+    --prepend) extendMethod="prepend";;
     *) break;;
     esac; shift
   done
@@ -265,13 +292,12 @@ appender() { # {{{
         echo "$comment MAIN ### # {{{"
         cat $SCRIPT_PATH/$subPath/$src
         echo "$comment # }}}"
-      ) >>$dst
+      ) | extend_file "$dst"
     else
       log -s=$verbose "$src - not a file"
     fi
     ((++foundCount))
     lastFound="$SCRIPT_PATH/$subPath/$src"
-    onlyRoot=true
   fi
   for p in $profiles; do
     [[ -e $PROFILES_PATH/$p/$subPath/$src ]] || continue
@@ -280,7 +306,7 @@ appender() { # {{{
       echo "$comment $p ### # {{{"
       cat $PROFILES_PATH/$p/$subPath/$src
       echo "$comment # }}}"
-    ) >>$dst
+    ) | extend_file "$dst"
     ((++foundCount))
     lastFound="$PROFILES_PATH/$p/$subPath/$src"
   done
@@ -290,7 +316,7 @@ appender() { # {{{
       echo "$comment runtime ### # {{{"
       cat $appPath/dot-files/$src
       echo "$comment # }}}"
-    ) >>$dst
+    ) | extend_file "$dst"
     ((++foundCount))
     lastFound="$appPath/dot-files/$src"
   fi
@@ -325,52 +351,76 @@ include-config() { # {{{
   ref+=" $( get-steps $1 $2)"
 } # }}}
 os-install() { # {{{
-  local os=$OS_KIND
-  if [[ -z $os ]]; then # {{{
-    if [[ $OSTYPE == darwin* ]]; then
-      os="mac"
-    else
-      os=$(source /etc/os-release; echo $ID)
-    fi
-  fi # }}}
-  local sudoC="sudo"
-  (( UID )) || sudoC=
-  case $os in
-  ubuntu) $sudoC apt-get install -y --no-install-recommends --fix-missing "$@" || { log "apt failed"; return 1; };;
-  arch) $sudoC pacman -Sy --needed "$@" || { log "pacman failed"; return 1; };;
-  fedora) $sudoC dnf install "$@" || { log "dnf failed"; return 1; };;
+  case $OS_KIND in
+  ubuntu)
+    is-installed -w apt-get || { log "apt not installed"; return 1; }
+    is-os docker && export DEBIAN_FRONTEND="noninteractive"
+    $sudoC apt-get install -y --no-install-recommends --fix-missing "$@" || { log "apt failed"; return 1; };;
+  arch)
+    is-installed -w pacman || { log "pacman not installed"; return 1; }
+    $sudoC pacman -Sy --needed "$@" || { log "pacman failed"; return 1; };;
+  fedora)
+    is-installed -w dnf || { log "dnf not installed"; return 1; }
+    $sudoC dnf install "$@" || { log "dnf failed"; return 1; };;
   mac)
-    if ${SETUP_ENV_BREW_SUDO:-false}; then
-      brew install -y "$@" || { log "brew failed"; return 1; }
-    else
-      $sudoC brew install -y "$@" || { log "brew failed"; return 1; }
-    fi;;
+    is-installed -w brew || { log "brew not installed"; return 1; }
+    brew install -y "$@" || { log "brew failed"; return 1; };;
   *) log "undefined OS"; return 1;
   esac
 } # }}}
 check-list() { # {{{
-  local name=$1 i= list=
-  shift
-  local -n refList=$name
+  local checkMap=false skipIfFromBrew=false name= refName= i= j= list=
+  while [[ -n $1 ]]; do
+    case $1 in
+    --os) checkMap=true; skipIfFromBrew=true;;
+    --name) name="$2"; shift;;
+    -l) shift; declare -a tmp=( "$@" ); refName="tmp"; shift $#;;
+    *) name="$1"; shift $#;;
+    esac; shift
+  done
+  local -n refList="${refName:-$name}"
   (( ${#refList[*]} )) || { log -s=$verbose - "nothing to install"; return 0; }
   for i in ${!refList[@]}; do
-    list+=" ${refList[$i]:-$i}"
+    for j in ${refList[$i]:-$i}; do
+      if $checkMap; then
+        [[ ${packageMap[$j]} == "-" ]] && continue
+        $skipIfFromBrew && [[ -v brewTools[$j] ]] && continue
+        list+=" ${packageMap[$j]:-$j}"
+      else
+        list+=" $j"
+      fi
+    done
   done
   list="${list# }"
-  check-fingerprint "$list" $name || { log -s=$verbose - "nothing new to install"; return 0; }
+  [[ -z $name ]] || check-fingerprint "$list" "$name" || { log -s=$verbose - "nothing new to install"; return 0; }
   echo "$list"
+} # }}}
+util-gh-get-latest() { # {{{
+  local from="$1" repo="$2"
+  if [[ ! -e $repo ]] || $force; then
+    rm -rf $repo $repo.tgz $from-$repo-*
+    curl -sfSL https://api.github.com/repos/$from/$repo/releases/latest \
+    | grep "tarball_url" | cut -d '"' -f 4 \
+    | xargs curl -sfSL -o $repo.tgz || return 1
+    tar xzf $repo.tgz
+    rm $repo.tgz
+    mv $from-$repo* $repo
+  fi
 } # }}}
 # }}}
 # install steps: core & packages, order matters # {{{
 install-packages() { # {{{
-  local packageVar="packages"
-  $initCoreEnv && packageVar="packagesEssential"
-  local list=$(check-list ${1:-$packageVar})
+  local list=
+  if $initCoreEnv; then
+    list="$(check-list --os --name packagesEssential -l "${packages[essential]}")"
+  elif [[ -n $1 ]]; then
+    list="$(check-list --os -l "$@")"
+  else
+    list="$(check-list --os "packages")"
+  fi
   [[ -n $list ]] || return 0
   case $OS_KIND in
   ubuntu) # {{{
-    local sudoC="sudo"
-    (( UID )) || sudoC=
     is-os-allowed +sudo || (( UID == 0 )) || { log "no sudo"; return 1; }
     if ! is-installed -w add-apt-repository; then
       log "no add-apt-repository, installing it first"
@@ -404,6 +454,7 @@ install-packages() { # {{{
   esac
   log -s=$verbose "$list"
   os-install $list || return 1
+  ! is-os-allowed +sudo || is-installed -w sudo || { log "'sudo' command not installed"; return 1; }
 } # }}}
 install-basics() { # {{{
   check-fingerprint "$(declare -p dotFilesBasicList)" basics || { log -s=$verbose "nothing new to install"; return 0; }
@@ -485,23 +536,28 @@ install-tmux-fingers() { # {{{
   $force || [[ ! -e $HOME/.tmux/plugins/tmux-fingers ]] || return 0
   (
     cd $HOME/.tmux/plugins
-    git clone https://git::@github.com/morantron/tmux-fingers || { log "cannot clone"; return 1; }
+    rm -rf tmux-fingers
+    git clone --single-branch --depth 2 https://git::@github.com/morantron/tmux-fingers || { log "cannot clone"; return 1; }
     set -e
     cd tmux-fingers
-    if $IS_DOCKER && [[ $(uname -m) == 'aarch64' ]]; then
-      is-os-allowed +sudo || return 1
+    if is-os docker && [[ $(uname -m) == 'aarch64' ]] && [[ $OS_KIND == "ubuntu" ]]; then
+      is-os-allowed +sudo || (( UID == 0 )) || return 1
       log "installing with crystal"
-      sudo apt-get update
-      which gpg >/dev/null 2>&1 || sudo apt-get install -y gpg
-      curl -fsSL https://packagecloud.io/84codes/crystal/gpgkey | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/84codes_crystal.gpg > /dev/null
+      $sudoC apt-get update
+      which gpg >/dev/null 2>&1 || $sudoC apt-get install -y gpg
+      curl -fsSL https://packagecloud.io/84codes/crystal/gpgkey | gpg --dearmor | $sudoC tee /etc/apt/trusted.gpg.d/84codes_crystal.gpg > /dev/null
       . /etc/os-release
-      echo "deb https://packagecloud.io/84codes/crystal/$ID $VERSION_CODENAME main" | sudo tee /etc/apt/sources.list.d/84codes_crystal.list
-      sudo apt-get update
-      sudo apt-get install -y crystal
-      sudo rm -f /etc/apt/sources.list.d/84codes_crystal.list
-      which tmux >/dev/null 2>&1 tmux && ./install-wizard.sh install-from-source
+      echo "deb https://packagecloud.io/84codes/crystal/$ID $VERSION_CODENAME main" | $sudoC tee /etc/apt/sources.list.d/84codes_crystal.list
+      $sudoC apt-get update
+      $sudoC apt-get install -y crystal
+      $sudoC rm -f /etc/apt/sources.list.d/84codes_crystal.list
+      if is-installed -w tmux; then
+        ./install-wizard.sh install-from-source
+      fi
     else
-      which tmux >/dev/null 2>&1 tmux && ./install-wizard.sh download-binary
+      if is-installed -w tmux; then
+        ./install-wizard.sh download-binary
+      fi
     fi
   )
   (( $? == 0 )) || { "tmux-fingers: installation failed"; return 1; }
@@ -512,12 +568,14 @@ install-dot-files() { # {{{
   if [[ -z $1 ]]; then
     check-fingerprint "$(declare -p dotFilesList)" dot-files || { log -s=$verbose "nothing new to install"; return 0; }
   fi
-  local i=
   log -s=$verbose "list: $(declare -p list)"
-  local sudoC="sudo"
-  (( UID )) || sudoC=
-  for i in ${!list[*]}; do
-    local dst="${list[$i]:-.${i##*/}}" dstForSudo= src="$i" doLink=true
+  local key=
+  for key in ${!list[*]}; do
+    local appenderP= i="${key%:*}"
+    case $key in
+    *:prepend) appenderP="--prepend";;
+    esac
+    local dst="${list[$key]:-.${i##*/}}" dstForSudo= src="$i" doLink=true
     [[ $dst == @* ]] && doLink=false && dst="${dst#@}"
     [[ $dst == *:* ]] && src=${dst%%:*} && dst=${dst#*:}
     if [[ $dst == /* && $dst != $HOME/* ]] || [[ $UID == 0 && $dst == /root/* ]]; then
@@ -548,10 +606,14 @@ install-dot-files() { # {{{
       fi
       bck --clean $dst;;
     *)
-      appender $src $dst $doLink || { log "$i - file not found ($src)"; return 1; }
+      appender $appenderP $src $dst $doLink || { log "$i - file not found ($src)"; return 1; }
     esac
     [[ -z $dstForSudo ]] || $sudoC mv $dst $dstForSudo
   done
+  if [[ -s "$confDir/dot-backup-$installTS.sh" ]]; then
+    log "backup list stored in: $confDir/dot-backup-$installTS.sh"
+    ln -sf "$confDir/dot-backup-$installTS.sh" "$confDir/dot-backup.sh"
+  fi
 } # }}}
 # }}}
 update-env() { # {{{
@@ -619,16 +681,18 @@ update-env() { # {{{
 } # }}}
 
 # init # {{{
+[[ -n $ENV_PATH ]] || ENV_PATH="${thisFile%%/scripts/*}"
+[[ -n $SCRIPT_PATH ]] || SCRIPT_PATH=$ENV_PATH/scripts
+cd $SCRIPT_PATH
 verbose=false
 verboseLvl=0
 confDir="$HOME/.config/setup-env"
 [[ -e $confDir ]] || mkdir -p $confDir
 stepsDoneF="$confDir/steps.done"
 logFile=$confDir/setup-env.log
-force=false
+force=
 hasGui=
 useSudo=
-isLinux=true
 profiles=
 installTS=$EPOCHSECONDS
 boldOnError=false
@@ -639,6 +703,15 @@ update=false
 updateAll=true
 updateList=
 wideLen=12
+while [[ -n $1 ]]; do # @@:pre-main # {{{
+  case $1 in
+  -f | --force) force=true;;
+  --no-force) force=false;;
+  -v  | --verbose) verbose=true; verboseLvl=1;;
+  -vv | --verbose2) verbose=true; verboseLvl=2;;
+  *) break;;
+  esac; shift
+done # }}}
 [[ -z $1 ]] && { update=true; initCoreEnv=false; stepsFromCLI=false; }
 declare -A stepsDone=()
 declare -A stepsCLI=()
@@ -650,8 +723,17 @@ while [[ -n $1 ]]; do # @@:main # {{{
     shift
     ref= p=
     case $1 in
-    l | last) ref="tmp/sync/last";;
-    '') ref="origin/devel"; p="-R";;
+    l | last)
+      ref="tmp/sync/last"
+      [[ -n "$(git tag -l $ref)" ]] || ref="master";;
+    orig)
+      ref="origin/devel"; p="-R";;
+    u | update)
+      ref="$gitSyncTag/update"
+      [[ -n "$(git tag -l $ref)" ]] || ref="master";;
+    '' | f | full)
+      ref="$gitSyncTag/full"
+      [[ -n "$(git tag -l $ref)" ]] || ref="master";;
     *)
       if [[ $1 =~ ^[0-9]+$ ]]; then
         ref="HEAD~$1"
@@ -659,7 +741,8 @@ while [[ -n $1 ]]; do # @@:main # {{{
         ref="$1"
       fi;;
     esac
-    git diff $p $ref..HEAD -- ./inits/setup-env.conf ./inits/setup-env.to-apply ./bin/setup-env.sh
+    log "comparing: $ref..HEAD"
+    git diff $p $ref..HEAD -- ./inits/setup-env.conf ./inits/setup-env.to-apply ./inits/setup-env.notes ./bin/setup-env.sh
     exit 0;; # }}}
   --add-note | --add-update) # {{{
     cmd="${1#--add-}"; shift
@@ -704,8 +787,28 @@ EOF
     exit 0;; # }}}
   --just-mark) # {{{
     shift
+    tagRepo=false
+    declare -A tags=()
+    while [[ -n $1 ]]; do # {{{
+      case $1 in
+      --tag)
+        tagRepo=true
+        tags[$gitSyncTag/update]=;;
+      --tag=*)
+        tagRepo=true
+        case ${1#--tag=} in
+        b)
+          tags[$gitSyncTag/update]=
+          tags[$gitSyncTag/full]=;;
+        u) tags[$gitSyncTag/update]=;;
+        f) tags[$gitSyncTag/full]=;;
+        *) tags["${1#--tag=}"]=;;
+        esac;;
+      *) break;;
+      esac; shift
+    done # }}}
     case $1 in
-    '' | skip-update)
+    '' | skip-update) # {{{
       skipUpdate=false
       [[ $1 == skip-update ]] && skipUpdate=true
       $0 --just-mark-worker --all
@@ -716,11 +819,14 @@ EOF
       $0 --just-mark-worker $list
       if ! $skipUpdate; then
         $0 --just-mark-worker --update
-      fi;;
-    *)
+      fi;; # }}}
+    *) # {{{
       [[ $1 == '-' ]] && shift
-      $0 --just-mark-worker "$@";;
+      $0 --just-mark-worker "$@";; # }}}
     esac
+    for i in ${!tags[@]}; do
+      git tag -f "$i" >/dev/null 2>&1 || { log "tagging with '$gitSyncTag' failed"; }
+    done
     exit 0;; # }}}
   --clean) # {{{
     rm -f $logFile $stepsDoneF $confDir/step-*.done $confDir/step-*.applied
@@ -734,10 +840,7 @@ EOF
   --notes) update=true; updateAll=false; initCoreEnv=false;;
   --all) initCoreEnv=false;;
   --just-mark-worker) justMark=true;; # @@:ign
-  -f | --force) force=true;;
   -p | --profiles) profiles+=" $2"; shift;;
-  -v  | --verbose) verbose=true; verboseLvl=1;;
-  -vv | --verbose2) verbose=true; verboseLvl=2;;
   *) # {{{
     [[ $1 == "--" ]] && shift
     while [[ -n $1 ]]; do
@@ -745,10 +848,11 @@ EOF
       shift
     done
     stepsFromCLI=true
-    force=true
+    force=${force:-true}
     [[ -z $initCoreEnv ]] && initCoreEnv=false;; # }}}
   esac; shift
 done # }}}
+force=${force:-false}
 log -s=$verbose "--------------------------------------------------" # {{{
 log -s=$verbose "started      : $(date +%Y%m%d-%H%M%S -d@$installTS)"
 log -s=$verbose "args         : $args"
@@ -762,15 +866,13 @@ elif [[ $profiles == ' -' ]]; then
 fi
 log -s=$verbose "profiles     : '$profiles'" # }}}
 BASHRC_FULL_START=true
-ENV_PATH="${thisFile%%/scripts/*}"
-SCRIPT_PATH=$ENV_PATH/scripts
 if $boldOnError; then
   set -e
 fi
 log -s=$verbose "[    ]         sourcing environment basics"
+source $SCRIPT_PATH/bash/essentials
 source $SCRIPT_PATH/bash/runtime.basic
 source $SCRIPT_PATH/bash/completion.basic
-source $SCRIPT_PATH/bash/essentials
 source $SCRIPT_PATH/bash/runtime
 profilesPath="$ENV_PATH/profiles"
 for p in $profiles; do
@@ -783,24 +885,25 @@ done
 log -s=$verbose "[done]         sourcing environment basics"
 # }}}
 # setup # {{{
-case $OS_KIND in # {{{
-ubuntu | arch) isLinux=true;;
-*) isLinux=false
-esac # }}}
-if [[ -z $useSudo ]]; then # {{{
-  useSudo=${SETUP_ENV_USE_SUDO:-true}
-fi
-! $useSudo || which sudo >/dev/null 2>&1 || useSudo=false
-# }}}
-if [[ -z $hasGui ]]; then # {{{
-  hasGui=${SETUP_ENV_HAS_GUI:-true}
-  case $OS_KIND,$IS_VIRTUAL_OS in
-  *,true) hasGui=false;;
-  ubuntu,*) dpkg -l | grep -q "ubuntu-desktop" || hasGui=false;;
-  esac
+if [[ -z $OS_KIND ]]; then # {{{
+  export OS_KIND="unknown"
+  if [[ $OSTYPE == darwin* ]]; then
+    OS_KIND="mac"
+  elif [[ -e /etc/os-release ]]; then
+    OS_KIND=$(source /etc/os-release; echo $ID)
+  fi
 fi # }}}
+# sudo # {{{
+[[ -z $useSudo ]] && useSudo=${SETUP_ENV_USE_SUDO:-true}
+sudoC=
+is-os-allowed +sudo && (( UID )) && sudoC="sudo" # }}}
+# gui # {{{
+hasGui=${hasGui:-$SETUP_ENV_HAS_GUI}
+if [[ -z $hasGui ]]; then # {{{
+  is-os gui && hasGui=true || hasGui=false
+fi # }}} # }}}
 declare -A packages=()
-declare -A packagesEssential=()
+declare -A packageMap=()
 declare -A binMiscList=()
 declare -A dotFilesBasicList=()
 declare -A dotFilesList=()
@@ -811,6 +914,7 @@ declare -A stepsList=()
 declare -A cargoTools=()
 declare -A pipTools=()
 declare -A npmTools=()
+declare -A brewTools=()
 appPath="$APPS_CFG_PATH/setup-env"
 stepsAll="$(get-steps $thisFile)"
 for si in $stepsAll; do coreEnv[$si]=; done
@@ -834,9 +938,8 @@ unset extraDone
 $initCoreEnv && updateAll=false
 # }}}
 # log # {{{
+log -s=$verbose "git-ref:     : $(git describe --abbrev --dirty 2>&1)"
 log -s=$verbose "state        : os: $OS_KIND, gui: $hasGui, sudo: $useSudo"
-log -s=$verbose "             : linux: $isLinux, arch: $IS_ARCH, mac: $IS_MAC"
-log -s=$verbose "             : virt: $IS_VIRTUAL_OS, docker: $IS_DOCKER, wsl: $IS_WSL"
 log -s=$verbose "force        : $force"
 log -s=$verbose "backupTS     : $installTS"
 log -s=$verbose "init-core    : $initCoreEnv"
@@ -847,7 +950,7 @@ log -s=$printEnv "stepsCLI     : $(declare -p stepsCLI)"
 log -s=$printEnv "stepsList    : $(declare -p stepsList)"
 log -s=$printEnv "coreEnv      : $(declare -p coreEnv)"
 log -s=$printEnv "packages     : $(declare -p packages)"
-log -s=$printEnv "packagesEsse : $(declare -p packagesEssential)"
+log -s=$printEnv "packageMap   : $(declare -p packageMap)"
 log -s=$printEnv "binMiscList  : $(declare -p binMiscList)"
 log -s=$printEnv "dotBasicList : $(declare -p dotFilesBasicList)"
 log -s=$printEnv "dotFilesList : $(declare -p dotFilesList)"
@@ -855,6 +958,8 @@ log -s=$printEnv "tools        : $(declare -p tools)"
 log -s=$printEnv "paruTools    : $(declare -p paruTools)"
 log -s=$printEnv "cargoTools   : $(declare -p cargoTools)"
 log -s=$printEnv "pipTools     : $(declare -p pipTools)"
+log -s=$printEnv "npmTools     : $(declare -p npmTools)"
+log -s=$printEnv "brewTools    : $(declare -p brewTools)"
 log -s=$printEnv "upadteList   : $(declare -p updateList)"
 log -s=$verbose # }}}
 # }}}
@@ -873,7 +978,8 @@ if $update; then # {{{
   if ! $justMark; then
     log "marking all as done"
     $0 --just-mark skip-update
-  fi # }}}
+  fi
+  gitSyncTag+="/update" # }}}
 else # {{{
   for si in $stepsAll; do
     name="$si" nameFull=
@@ -905,4 +1011,9 @@ else # {{{
     done-checker mark-done $si
     log -s=$verbose "$name done"
   done
+  gitSyncTag+="/full"
 fi # }}}
+
+if ! $justMark; then
+  git tag -f "$gitSyncTag" >/dev/null 2>&1 || { log "tagging with '$gitSyncTag' failed"; }
+fi

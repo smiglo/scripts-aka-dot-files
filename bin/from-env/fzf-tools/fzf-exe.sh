@@ -10,7 +10,7 @@ _fzf-exe() { # @@ # {{{
       local idd=$(tmux display-message -p '#S:#I.#P') id= p=
       while read id p; do
         [[ $id == $idd ]] && continue
-        if $IS_MAC; then
+        if is-os mac; then
           pstree $p | grep -q '[M]acOS/Vim'
         else
           pstree -Ac $p | grep -q -e '---vim'
@@ -85,7 +85,7 @@ _fzf-exe() { # @@ # {{{
     local found=false pid= paneTmp=
     if [[ -z $pane ]]; then # {{{
       while read paneTmp pid; do
-        if ! $IS_MAC; then
+        if is-os linux; then
           pstree -Ac $pid | grep -q -e '---vim'
         else
           pstree $pid | grep -q -i -e 'vim'
@@ -94,7 +94,7 @@ _fzf-exe() { # @@ # {{{
       $found && pane=".$paneTmp" # }}}
     else # {{{
       pid=$(tmux display-message -t $pane -p -F '#{pane_pid}')
-      if ! $IS_MAC; then
+      if is-os linux; then
         pstree -Ac $pid | grep -q -e '---vim'
       else
         pstree $pid | grep -q -i -e 'vim'

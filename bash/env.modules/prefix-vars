@@ -13,7 +13,7 @@ if false; then # {{{
   }
 # OS-X # }}}
 fi # }}}
-if ! $IS_MAC; then
+if is-os linux; then
   source <(sed -n '/^# BASH/,/^# BASH/p' "$BASH_PATH/env.modules/prefix-vars")
 else
   source <(sed -n '/^# OS-X/,/^# OS-X/p' "$BASH_PATH/env.modules/prefix-vars")

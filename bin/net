@@ -73,7 +73,7 @@ _net() { # @@ # {{{
     shift
   done # }}}
   local ping="ping" pingParams="-c1 -i0.5 -W0.5" ts= err=0 colorsOn=
-  $IS_VIRTOS && pingParams="-c1 -i1 -W1"
+  is-os virt && pingParams="-c1 -i1 -W1"
   [[ ! -t 2 ]] && colorsOn=false
   [[ ! -t 1 ]] && fix=false
   if $waitFor; then # {{{
@@ -98,7 +98,7 @@ _net() { # @@ # {{{
     if which ip >/dev/null 2>&1; then
       addressGateway="$(ip route show | awk '/^default/ {print $3}' | head -n1)"
     elif which route >/dev/null 2>&1; then
-      if ! $IS_MAC; then
+      if is-os linux; then
         addressGateway="$(route -n | awk '/^0.0.0.0/{print $2}' | head -n1)"
       else
         addressGateway="$(route -n get default | awk '/gateway:/{print $2}' | head -n1)"
@@ -156,7 +156,7 @@ _net() { # @@ # {{{
           if which ip >/dev/null 2>&1; then
             addressGatewayNew="$(ip route show 2>/dev/null | awk '/^default/ {print $3}' | head -n1)"
           elif which route >/dev/null 2>&1; then
-            if ! $IS_MAC; then
+            if is-os linux; then
               addressGatewayNew="$(route -n 2>/dev/null | awk '/^0.0.0.0/{print $2}' | head -n1)"
             else
               addressGatewayNew="$(route -n get default 2>/dev/null | awk '/gateway:/{print $2}' | head -n1)"

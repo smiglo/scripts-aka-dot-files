@@ -61,7 +61,7 @@ issue="${issue,,}"
 shift
 if [[ -z $issue ]]; then # {{{
   if $do_open; then # {{{
-    [[ ! -z $TICKET_TMUX_SESSION ]] && tmux-startup.sh --do-env -- "$TICKET_TMUX_SESSION"
+    [[ ! -z $TICKET_TMUX_SESSION ]] && $SCRIPT_PATH/bin/tmux/tmux-startup.sh --do-env -- "$TICKET_TMUX_SESSION"
     for ext in $(find -L $PROFILES_PATH/ -path \*ticket-tool/ticket-setup-ext.sh); do # {{{
       $ext --open
     done # }}}
@@ -229,7 +229,7 @@ if [[ ! -e "$fname" && ! -e "$fnameH" ]]; then # {{{
   fi # }}}
 fi # }}}
 if $do_open; then # {{{
-  [[ ! -z $TICKET_TMUX_SESSION ]] && tmux-startup.sh --do-env -- "$TICKET_TMUX_SESSION" "$issue"
+  [[ ! -z $TICKET_TMUX_SESSION ]] && $SCRIPT_PATH/bin/tmux/tmux-startup.sh --do-env -- "$TICKET_TMUX_SESSION" "$issue"
   for ext in $(find -L $PROFILES_PATH/ -path \*ticket-tool/ticket-setup-ext.sh); do # {{{
     $ext --open "$issue"
   done # }}}

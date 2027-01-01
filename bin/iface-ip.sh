@@ -8,7 +8,7 @@ _iface-ip() { # @@ # {{{
   fi # }}}
   local addName=false useIp=true
   is-installed ip || useIp=false
-  [[ -z $1 ]] && addName=true && set -- $(iface-ip @@)
+  [[ -z $1 ]] && addName=true && set -- $(_iface-ip @@)
   [[ ! -z $1 ]] || eval $(die "no ifaces found")
   for iface; do
     (

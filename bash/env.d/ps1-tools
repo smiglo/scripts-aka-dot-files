@@ -63,7 +63,7 @@ PS1_getColor() { # {{{
             esac;;
   hist)     if [[ ! -z $BASH_PHISTORY_FILE && ! -z $HISTFILE && ( $HISTFILE == $HISTFILE_ORIG || $HISTFILE =~ .*/\.history(\.ign)?$ ) ]]; then
               :
-            elif [[ ! -z $HISTFILE && $HISTFILE != $HISTFILE_ORIG && $HISTFILE =~ .*/\.history(\.ign)?$ ]] || ${TMUX_POPUP:-false}; then
+            elif [[ ! -z $HISTFILE && $HISTFILE != $HISTFILE_ORIG && $HISTFILE =~ .*/\.history(\.ign)?$ ]] || $TMUX_POPUP; then
               echo -en "$PS1_COLOR_HIST_LOCAL"
             else
               echo -en "$PS1_COLOR_HIST_NO"
@@ -173,7 +173,7 @@ PS1_setter() { # {{{
     ps1Nested=${PS1_NESTED:-$ps1Nested}
     if [[ -z $ps1Nested ]]; then
       local parentProc=
-      if $IS_MAC; then
+      if is-os mac; then
         parentProc="$(ps -p $PPID -o command=)"
       else
         parentProc="$(ps -p $PPID -o cmd=)"
@@ -375,7 +375,7 @@ PS1_setter() { # {{{
       else
         $PS1_CFG_ADD_GIT || break
       fi
-      if ( ! ${TMUX_POPUP:-false} && (( COLUMNS > 50 )) ) || ( ${TMUX_POPUP:-false} && (( COLUMNS > 80 )) ); then
+      if ( ! $TMUX_POPUP && (( COLUMNS > 50 )) ) || ( $TMUX_POPUP && (( COLUMNS > 80 )) ); then
         :
       else
         break
@@ -416,7 +416,7 @@ PS1_setter() { # {{{
       ${PS1_CFG_ADD_SPLIT:-true} || break
       $ps1Nested && break
       (( ${#ps1_dummy} >= 4 )) || break
-      if (( LINES >= PS1_CFG_LINES_FOR_SPLIT )) || ( ! ${TMUX_POPUP:-false} && (( ${#ps1_dummy} > PS1_CFG_WIDTH || ${#ps1_dummy} > (COLUMNS - PS1_COLUMNS_MARGIN) )) ); then
+      if (( LINES >= PS1_CFG_LINES_FOR_SPLIT )) || ( ! $TMUX_POPUP && (( ${#ps1_dummy} > PS1_CFG_WIDTH || ${#ps1_dummy} > (COLUMNS - PS1_COLUMNS_MARGIN) )) ); then
         PS1_CONVERTER_NEW_LINE=
         if ${PS1_CFG_ADD_NEW_LINE_CHAR:-false} && [[ -z $PS1_CONVERTER_NEW_LINE ]]; then
           PS1_colorFormat PS1_CONVERTER_NEW_LINE - 'new-line' "${PS1_CFG_NEW_LINE:-${UNICODE_EXTRA_CHARS[new-line]} }"
@@ -446,7 +446,9 @@ PS1_setter() { # {{{
         if [[ -z $vSign ]]; then # {{{
           vSign="$sign"
           local bashCnt=$((SHLVL - shLvlMin + 1 - ${PS1_EXTRA_BASH:-0} - bashCntExtra))
-          ${TMUX_POPUP:-false} && ((--bashCnt))
+          if is-os popup vscode && (( bashCnt >= 2 )); then
+            ((--bashCnt))
+          fi
           if (( bashCnt > 1 )); then # {{{
             vSign='@'
             if ${BASH_USE_UNICODE_FOR_NESTED_BASH:-true}; then

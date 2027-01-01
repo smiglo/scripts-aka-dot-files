@@ -49,7 +49,7 @@ while [[ -n $1 ]]; do # {{{
 done # }}}
 
 [[ -n $subm ]] || case $PWD in
-$SCRIPT_PATH) subm=${GIT_UPDATE_SUBM_SCRIPTS:-false};;
+$SCRIPT_PATH) subm=true;;
 *) subm=false;;
 esac
 
@@ -114,4 +114,15 @@ done # }}}
 
 if $subm; then # {{{
   git submodule --quiet foreach "git update ---in-submodule $ts ${args[@]}"
+  if [[ $(git rev-parse --show-toplevel) == "$SCRIPT_PATH" ]]; then # {{{
+    shopt -s nullglob
+    for p in $PROFILES_PATH/*; do
+      p="$(readlink -f "$p")"
+      [[ -e "$p"/.git ]] || continue
+      (
+        cd "$p"
+        git update ---in-submodule $ts "${args[@]}"
+      )
+    done
+  fi # }}}
 fi # }}}

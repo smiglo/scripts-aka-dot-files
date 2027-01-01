@@ -31,7 +31,7 @@ weather_interval=${TMUX_SB_WEATHER_DELTA:-$((1 * 60 * 60))}
 
 # }}}
 battery_tmux_sb_worker() { # @@ # {{{
-  if $IS_MAC; then # {{{
+  if is-os mac; then # {{{
     batt-info() {
       case $1 in
       is-ac)
@@ -94,7 +94,7 @@ battery_tmux_sb_worker() { # @@ # {{{
 cpu_tmux_sb_worker() { # @@ # {{{
   local thresholds="${TMUX_SB_CPU_THRESHOLDS:-9 7 5 3}"  colors="196 202 208 226"
   local value= cpu_1m= cpu_5m= c= i=
-  if ! $IS_MAC; then # {{{
+  if is-os linux; then # {{{
     read cpu_1m cpu_5m < <(awk '{print int($1), int($2)}' /proc/loadavg)
   else
     read cpu_1m cpu_5m < <(uptime | awk '{print int($11), int($12)}')
@@ -116,7 +116,7 @@ cpu_tmux_sb_worker() { # @@ # {{{
     value+="${UNICODE_EXTRA_CHARS[high-cpu]}"
     if $showPerc; then
       value+="${cpu_1m}/${cpu_5m}%"
-    elif $IS_MAC; then
+    elif is-os mac; then
       value+="#[fg=colour10]${UNICODE_EXTRA_CHARS[extra-bar]}"
     fi
     value+="#[fg=default,none]"
@@ -262,12 +262,12 @@ reminder_tmux_sb_worker() { # {{{
 } # }}}
 ssh_tmux_sb_worker() { # {{{
   local w="$(w -h -i)" isRoot=false isSsh=false sshCnt=0 moreThanOne=false d="${TMUX_SB_WORKER_SSH_FROM_NO:-:0}"
-  $IS_DOCKER && w="$(w -h -i | grep -v tmux)"
+  is-os docker && w="$(w -h -i | grep -v tmux)"
   local lines="$(echo "$w" | wc -l)"
   echo "$w" | grep -q "^root" && isRoot=true
   local weAreOverSSH=false
-  $ENV_SCRIPTS/tmux/tm.sh --is-ssh && weAreOverSSH=true
-  if ! $IS_MAC && [[ $lines -gt 1 ]] && ! $weAreOverSSH; then
+  $SCRIPT_PATH/bin/tmux/tm.sh --is-ssh && weAreOverSSH=true
+  if is-os linux && [[ $lines -gt 1 ]] && ! $weAreOverSSH; then
     w="$(echo "$w" | cut -c19- | grep -v "^$d")"
     if [[ ! -z $w ]]; then
       sshCnt=$(who | grep -v "(:\|tmux(.*%\|seat0\|tty[0-9]" | sort -k5,5 -u | wc -l)
@@ -290,7 +290,7 @@ ssh_tmux_sb_worker() { # {{{
 } # }}}
 usb_tmux_sb_worker() { # {{{
   local prefix="/media/$USER" value= list= exclude="$TMUX_SB_USB_EXCLUDE"
-  $IS_MAC && prefix="/Volumes" && exclude+="\|Macintosh HD\|ramfs"
+  is-os mac && prefix="/Volumes" && exclude+="\|Macintosh HD\|ramfs"
   [[ -e $prefix ]] || return
   list="$(find -L $prefix -maxdepth 1 -type d | sed -e '1d' -e '/\/\('"${exclude#\\|}"'\)$/d')"
   [[ -n $list ]] && value="#[fg=colour148]${UNICODE_EXTRA_CHARS[disk]}"

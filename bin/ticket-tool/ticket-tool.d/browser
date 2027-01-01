@@ -16,7 +16,7 @@ getUrls() { # {{{
 browser="${TICKET_CONF_BROWSER#@}"
 profile="${TICKET_CONF_BROWSER_CHROME_PROFILE:-${CHROME_MAIN_PROFILE:-Default}}"
 if [[ -z $browser ]]; then
-  $IS_MAC && browser="open" || browser="chrome"
+  is-os mac && browser="open" || browser="chrome"
 fi
 if [[ $1 == '@@' ]]; then # {{{
   case $2 in

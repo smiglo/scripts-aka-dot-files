@@ -56,6 +56,9 @@ export CCyan='[0;36m'
 export CWhite='[0;37m' # }}}
 export PROMPT_COMMAND="__ps1-prompt; history -a"
 export PATH="$HOME/.bin:$PATH"
+if [[ -e /.dockerenv ]]; then
+  export DEBIAN_FRONTEND="noninteractive"
+fi
 # }}}
 # bash-opts # {{{
 shopt -s autocd

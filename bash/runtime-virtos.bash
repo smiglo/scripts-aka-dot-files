@@ -7,7 +7,7 @@ export PS1_STATUS="short_git:default"
 [[ ! -z $TZ ]] || export TZ="Europe/Warsaw"
 
 bindList="Downloads Desktop Documents $VIRTOS_HOST_LINKS"
-if $IS_DOCKER; then # {{{
+if is-os docker; then # {{{
   bindList+=" .dedoc"
   export BASH_PHISTORY_FILE=$RUNTIME_PATH/phistory.no-git
   if $BASHRC_FULL_START; then # {{{
@@ -20,9 +20,11 @@ if $IS_DOCKER; then # {{{
       export HOST_IP="$(ip addr show eth0 2>/dev/null | sed -n '/inet /s/.*inet \([^/]\+\).*/\1/p')"
       [[ ! -z $HOST_IP ]] && HOST_IP="${HOST_IP%.*}.1" || echoe -s "cannot obtain host IP"
     fi # }}}
-    ${BASHRC_DOCKER_SSH_START:-true} && service ssh restart
+    if [[ -e /etc/init.d/ssh ]]; then
+      ${BASHRC_DOCKER_SSH_START:-true} && service ssh restart
+    fi
   fi # }}} # }}}
-elif $IS_WSL; then # {{{
+elif is-os wsl; then # {{{
   :
 fi # }}}
 if $BASHRC_FULL_START; then # {{{

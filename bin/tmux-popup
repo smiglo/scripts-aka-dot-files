@@ -10,10 +10,10 @@ which btop >/dev/null 2>&1 && TMUX_POPUP_CMD[bt]="btop"
 which htop >/dev/null 2>&1 && TMUX_POPUP_CMD[ht]="htop"
 TMUX_POPUP_CMD[pg]="psgrep"
 TMUX_POPUP_CMD[N]="net --wait"
-TMUX_POPUP_CMD[nl]="net -lle"
+TMUX_POPUP_CMD[nl]="net -lle # @WE:n"
 TMUX_POPUP_CMD[n]="net # @W:1"
 TMUX_POPUP_CMD[r]="reminder.sh countdown -l 120 # @W:2"
-TMUX_POPUP_CMD[pid]="$ENV_SCRIPTS/tmux/tm.sh --pids # @NAME(panes)"
+TMUX_POPUP_CMD[pid]="$SCRIPT_PATH/bin/tmux/tm.sh --pids # @NAME(panes)"
 [[ -e $popupPath/.cmds ]] && source $popupPath/.cmds
 [[ -n $TMUX_POPUP_CMD_F && -s $TMUX_POPUP_CMD_F ]] && source "$TMUX_POPUP_CMD_F"
 [[ -n $TMUX_POPUP_CMD_ENV ]] && eval "$TMUX_POPUP_CMD_ENV"
@@ -26,7 +26,16 @@ case $1 in
   --title) echo "TITLE";;
   --src) echo "@@-d";;
   *)
-    compl-get-args <$0
+    ret=( $(compl-get-args <$0) )
+    for i in ${!ret[@]}; do
+      case ${ret[$i]} in
+      --wait) $addWait && unset "ret[$i]";;
+      --no-wait | --no-w) ! $addWait && unset "ret[$i]";;
+      --wait-on-err) $addWaitErr && unset "ret[$i]";;
+      --no-wait-on-err | no-we) ! $addWaitErr && unset "ret[$i]";;
+      esac
+    done
+    echo "${ret[@]}"
     echo "help ${!TMUX_POPUP_CMD[*]}";;
   esac
   exit 0;; # }}}
@@ -54,7 +63,7 @@ runner) # {{{
       cmd=( "$shell" )
     fi
     shift $#
-    [[ -n $name ]] || [[ $cmd == $shell ]] || name="${cmd[0]}";; # }}}
+    [[ -n $name ]] || [[ ${cmd##*/} == ${shell##*/} ]] || name="${cmd[0]}";; # }}}
   esac
   if [[ -n $name ]]; then
     name="${name##*/}"
@@ -80,15 +89,31 @@ runner) # {{{
     [[ "${cmd[i]}" == "#" ]] && cmd=("${cmd[@]:0:i}") && break
   done
   ${TMUX_POPUP_DBG:-false} && { declare -p cmd; read; }
+  declare -i tsDelta=${EPOCHREALTIME/[,.]}
   "${cmd[@]}"
   err=$?
-  if $addWait; then # {{{
-    progress ${waitTimeout:+--wait $waitTimeout} --msg "press a key..." --key
-  elif $addWaitErr && (( err )); then
-    progress ${waitTimeout:+--wait $waitTimeout} --msg "FAIL, press a key..." --key
+  (( err == 255 )) && err=0
+  tsDelta=${EPOCHREALTIME/[,.]}-$tsDelta
+  if [[ ${cmd##*/} != ${shell##*/} ]]; then # {{{
+    if $addWait; then
+      progress ${waitTimeout:+--wait $waitTimeout} --msg "press a key..." --key
+    elif $addWaitErr && (( err )); then
+      progress ${waitTimeout:+--wait $waitTimeout} --msg "FAIL, press a key..." --key
+    elif (( tsDelta <= 1000000 )); then
+      if (( !err )); then
+        msg="$(cl ok:$(get-unicode-char icon-ok))"
+      else
+        msg="$(cl err:$(get-unicode-char icon-err))"
+      fi
+      read -t 0.7 -sn1 -p " - $msg - "
+    fi
   fi # }}}
-  (( $err == 0 || $err == 255 ))
-  exit;; # }}}
+  tmuxNotifF="$TMPDIR/tmux-wait-${TMUX_PANE#%}"
+  if [[ -e "$tmuxNotifF" && ! -s "$tmuxNotifF" ]]; then
+    echo "$err" >"$tmuxNotifF"
+    tmux wait-for -S "done_${TMUX_PANE#%}" 2>/dev/null
+  fi
+  exit 0;; # }}}
 esac
 
 [[ -n $TMUX ]] || exit 1
@@ -99,6 +124,8 @@ tp=$TMUX_PANE cmd=()
 srcDir= onSide=false capture=
 isInteractive=true grabFocus=false
 params=() paramsPos=(-x 75% -y 75%) posLoc="center"
+addWait_def=$addWait; addWait=
+addWaitErr_def=$addWaitErr; addWaitErr=
 while [[ ! -z $1 ]]; do # {{{
   case $1 in
   -f | --focus) grabFocus=true;;
@@ -106,7 +133,7 @@ while [[ ! -z $1 ]]; do # {{{
   --src) srcDir="$2"; shift;;
   --no-i) isInteractive=false;;
   -t) tp=$2; [[ $t == '-' ]] && tp=; capture=false; shift;;
-  -c) shift; cmd=( ${@:-help} ); shift $#;;
+  -c) shift; cmd=( "${@:-help}" ); shift $#;;
   --title) name="$2"; shift;;
   --no-w | --no-wait) addWait=false;;
   --wait) addWait=true;;
@@ -119,6 +146,7 @@ while [[ ! -z $1 ]]; do # {{{
   esac; shift
 done # }}}
 isInteractive=true
+addWait=${addWait:-$addWait_def} addWaitErr=${addWaitErr:-$addWaitErr_def}
 if [[ -z $capture ]]; then # {{{
   [[ ! -t 0 ]] && capture=true || capture=false
 fi # }}}
@@ -126,9 +154,6 @@ if $capture; then # {{{
   onSide=true;
   params+=( -I )
   cmd=()
-fi # }}}
-if $onSide; then # {{{
-  addWait=false; addWaitErr=true
 fi # }}}
 if ( $onSide && (( ${#cmd[*]} )) ) || $capture; then # {{{
   paramsPos=(-x ${TMUX_FLOATING_PANE_MIN_W:-80} -y ${TMUX_FLOATING_PANE_MIN_H:-5})

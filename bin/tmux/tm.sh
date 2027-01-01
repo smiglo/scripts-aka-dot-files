@@ -147,7 +147,7 @@ if [[ -z $1 ]]; then # {{{
       set -- --session --save
     fi
   else
-    pgrep tmux >/dev/null 2>&1 || tmux ls >/dev/null 2>&1 || tmux-startup.sh
+    pgrep tmux >/dev/null 2>&1 || tmux ls >/dev/null 2>&1 || $SCRIPT_PATH/bin/tmux/tmux-startup.sh
     $0 monitors
     set -- attach
   fi
@@ -181,7 +181,8 @@ while [[ ! -z $1 ]]; do # {{{
   path      | -p | \
   pids           | \
   session        | \
-  switch         )
+  switch         | \
+  uniq-name      )
     case $1 in # {{{
     -a) utils='attach';;
     -p) utils='path';;
@@ -437,7 +438,7 @@ float) # {{{
   t | toggle) mode="toggle";;
   esac; shift
   [[ -n $mode ]] || die "unknown mode"
-  $SCRIPT_PATH/bin/oth/tmux-floating-panes.sh "$mode" "$@";; # }}}
+  $SCRIPT_PATH/bin/tmux/tmux-floating-panes.sh "$mode" "$@";; # }}}
 install) # {{{
   [[ -n $TMUX ]] || exit 1
   tmux run-shell "~/.tmux/plugins/tpm/scripts/update_plugin_prompt.sh";; # }}}
@@ -450,7 +451,7 @@ is-ssh) # {{{
   done
   cpid="$(tmux list-clients -F '#{client_activity} #{client_pid}' | sort | sed -n '$s/.* //p')"
   [[ -n $cpid ]] || exit 1
-  if $IS_MAC; then
+  if is-os mac; then
     pstree -p $cpid | grep -q ' sshd:\?\($\| \)'
   else
     pstree -A -s $cpid | grep -q -e '---sshd\(-session\)---'
@@ -633,7 +634,7 @@ l-restore) # {{{
   newName=
   if [[ ( -z $lFile && -e './.layout' ) || ( -e $lFile && $lFile =~ (\./)?\.layout$ )  ]]; then
     lFile="./.layout"
-    (( $(wc -l $lFile | cut -d' ' -f1 ) == 1 )) && entry="$(awk '{print $1}' $lFile)" && newName="${entry#*:}"
+    (( $(wc -l <$lFile) == 1 )) && entry="$(awk '{print $1}' $lFile)" && newName="${entry#*:}"
   fi
   [[ -z $lFile ]] && lFile="$layouts_path/l.layout"
   if [[ "$lFile" != "/dev/stdin" ]]; then
@@ -698,24 +699,23 @@ l-restore) # {{{
   [[ -z "$l" ]] && die "No layout found (entries: $entries)"
   err=0
   wId="$(tmux list-windows -F '#{window_id} - #W' | awk '/ - '"${wName//./\\.}"'$/ {print $1}')"
-  [[ ! -z $newName ]] && tmux rename-window -t $wId "$newName"
+  [[ ! -z $newName ]] && tmux rename-window -t $wId "$($SCRIPT_PATH/bin/tmux/tm.sh uniq-name "$newName")"
   if [[ ! -z $paths ]]; then # {{{
+    currentPane=
+    while read paneId paneActive; do
+      (( paneActive )) && { currentPane=$paneId; continue; }
+      tmux kill-pane -t $paneId
+    done < <(tmux list-panes -t "$dst" -F '#{pane_id} #{pane_active}')
     pDiff= pNow="$(tmux list-panes -t "$dst" -F '#{pane_current_path}' | tr '\n' ' ' | sed -e "s|$HOME|~|g" -e 's/\s\+$//' -e 's/ \+/:/g')" i=
-    IFS=':' read -a pNow <<<$(echo "$pNow")
-    IFS=':' read -a paths <<<$(echo "$paths")
+    IFS=':' read -a pNow  <<<"$pNow"
+    IFS=':' read -a paths <<<"$paths"
     if [[ $err != 0 || ${#paths[*]} != ${#pNow[*]} ]]; then # {{{
       if [[ $do_cd == 'auto' ]]; then # {{{
         pd=$((${#paths[*]} - ${#pNow[*]}))
-        if [[ $pd -lt 0 ]]; then # {{{
-          pd=$((-$pd))
-          for i in $(seq 1 $pd); do
-            [[ $(tmux display-message -t ".$i" -pF '#{pane_active}') == 1 ]] && i=$((i+1))
-            tmux kill-pane -t $dst.$i
-          done
-        elif [[ $pd -gt 0 ]]; then
-          for i in $(seq 1 $pd); do
+        if (( pd > 0 )); then
+          for ((i=0; i<pd; ++i)); do
             tmux split-window -t $dst -l 3 -d
-            sleep 0.1
+            sleep 0.01
           done
         fi # }}}
       else
@@ -725,12 +725,23 @@ l-restore) # {{{
     for i in ${!paths[*]}; do # {{{
       [[ ${paths[i]} == ${pNow[i]} || ${paths[i]} == '-' ]] && continue
       if [[ $do_cd == 'true' || $do_cd == 'auto' ]]; then
-        if [[ $i -lt ${#pNow[*]} || $do_cd == 'auto' ]]; then
+        if (( i < ${#pNow[*]} )) || [[ $do_cd == 'auto' ]]; then
           paneNo=$((i+1))
           panePids="$(pstree $(tmux display-message -t ".$paneNo" -pF '#{pane_pid}') | wc -l | xargs)"
+          if (( panePids > 1 )); then
+            if [[ $(tmux display-message -t ".$paneNo" -pF '#{pane_id}') != $currentPane ]]; then
+              echo "something is running in .$paneNo, skipping cd into '${paths[i]}'"
+              continue
+            fi
+          fi
           paths[i]="${paths[i]/\~/$HOME}"
-          if ( $setCdAll ) || ( $setPane1 && [[ $paneNo == 1 ]] ) || ( [[ $panePids == 1 ]] ); then
-            tmux send-keys -t "$dst.$paneNo" " cd \"${paths[i]}\"; env-snapshot sync; clear"
+          if $setCdAll || ( $setPane1 && (( paneNo == 1 )) ); then
+            if [[ -e ${paths[i]} ]]; then
+              tmux send-keys -t "$dst.$paneNo" " cd \"${paths[i]}\"; env-snapshot sync; clear" "Enter"
+            else
+              echoe "pane[$paneNo]: not found: '${paths[i]}'"
+              tmux send-keys -t "$dst.$paneNo" " env-snapshot sync; clear" "Enter"
+            fi
           else
             echoe $verbose "pane[$paneNo]: skipping cd to '${paths[i]}'"
           fi
@@ -744,6 +755,7 @@ l-restore) # {{{
     fi # }}}
   fi # }}}
   [[ "$l" != "$lOrig" ]] && { tmux select-layout -t $dst "$l" >/dev/null 2>&1; err=$?; }
+  tmux select-pane -t $(tmux display-message -t $dst -pF '#S:#I').1
   [[ $err == 0 && "${l#*,}" != "${lOrig#*,}" ]] && $verbose && echo "lOrig=\"$lOrig\""
   exit $err;; # }}}
 monitors) # {{{
@@ -780,7 +792,7 @@ pane+pid) # {{{
   read paneId pidPane < <(tmux display-message -t "$pane" -pF '#{pane_id} #{pane_pid}')
   while true; do # {{{
     [[ -n $pidPane ]] || die -s=$silent "cannot get pid for '$pane'"
-    if $IS_MAC; then
+    if is-os mac; then
       pid="$(pgrep -P $pidPane | head -n1)"
     else
       pid="$(ps -g $pidPane -o "pid=" | sed -n 2p)"
@@ -821,7 +833,7 @@ pids) # {{{
   done
   fzf_prev() {
     p="$1"
-    if $IS_MAC; then
+    if is-os mac; then
       pstree $p
     else
       pstree -aUTp $p
@@ -835,7 +847,7 @@ pids) # {{{
     | while read i; do
         eval $i
         pidInfo=
-        if $IS_MAC; then
+        if is-os mac; then
           lPid=$(pgrep -P $pPid | tr '\n' ',')
           [[ -n $lPid ]] && read lPid pidInfo < <(ps -p $lPid -o "pid=,command=" 2>/dev/null | sed -n 1p)
         else
@@ -891,7 +903,9 @@ session) # {{{
   -r | --restore) # {{{
     shift
     last=${@: -1}
-    [[ ! -z $@ && $last != -* ]] && tmux rename-window -t $TMUX_PANE "$last"
+    if [[ ! -z $@ && $last != -* ]]; then
+      tmux rename-window -t $TMUX_PANE "$($SCRIPT_PATH/bin/tmux/tm.sh uniq-name "$last")"
+    fi
     name="$(tmux display-message -t $TMUX_PANE -pF '#W')"
     [[ -e "./.layout" ]] && grep -q "^$name:" ./.layout && dst="./.layout"
     $0 l-restore --file $dst --set-cd-all --add-disabled "$@";; # }}}
@@ -923,4 +937,18 @@ switch) # {{{
   *)  dstId="$(tmux list-panes -a -F '#S:#I.#P :: #{pane_id}' | sed -n '/^'"$dstId"' ::  /s/.*:: //p' | head -n1)"
   esac
   [[ ! -z $dstId ]] && tmux switch-client -t "$dstId";; # }}}
+uniq-name) # {{{
+  title="$1"; shift
+  windows="${@:-$(tmux list-windows -F '#W')}"
+  curWindow="$(tmux display-message -pF '#W')"
+  while true; do
+    echo -e "$windows" | grep -q "^${title//\./\\.}$" || break
+    [[ $title == $curWindow ]] && break
+    if [[ $title =~ (.*)\.([0-9]+)$ ]]; then
+      title="${BASH_REMATCH[1]}.$((${BASH_REMATCH[2]}+1))"
+    else
+      title="$title.1"
+    fi
+  done
+  echo "$title";; # }}}
 esac

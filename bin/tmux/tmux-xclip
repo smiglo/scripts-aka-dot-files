@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+
+exec $BASH_PATH/env-ext.sh get xclip "$@"

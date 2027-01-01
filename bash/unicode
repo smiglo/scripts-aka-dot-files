@@ -17,7 +17,7 @@ UNICODE_EXTRA_CHARS[biohazard]="☣"
 UNICODE_EXTRA_CHARS[bracket-close]="›"
 UNICODE_EXTRA_CHARS[bracket-open]="‹"
 UNICODE_EXTRA_CHARS[clover]="🍀"
-if $IS_ARCH || ${UNICODE_EXTRA_CHARS_DIGITS:-false}; then
+if is-os arch || ${UNICODE_EXTRA_CHARS_DIGITS:-false}; then
   UNICODE_EXTRA_CHARS[digits]="🯰🯱🯲🯳🯴🯵🯶🯷🯸🯹"
 else
   UNICODE_EXTRA_CHARS[digits]="0123456789"
@@ -35,7 +35,7 @@ UNICODE_EXTRA_CHARS[faces]="🤓🤔🥸🫪"
 UNICODE_EXTRA_CHARS[fire]="🔥"
 UNICODE_EXTRA_CHARS[high-cpu]="⚛ "
 UNICODE_EXTRA_CHARS[home]="🏡"
-if $IS_ARCH; then
+if is-os arch fedora; then
   UNICODE_EXTRA_CHARS[icon-err]="🗴"
   UNICODE_EXTRA_CHARS[icon-err2]="✗"
   UNICODE_EXTRA_CHARS[icon-ok]="🗸"
@@ -77,11 +77,11 @@ UNICODE_EXTRA_CHARS[yin-yang]="☯"
 UNICODE_EXTRA_CHARS[zoom-left]="🔍"
 UNICODE_EXTRA_CHARS[zoom-right]="🔎"
 UNICODE_EXTRA_CHARS[zoom]="${UNICODE_EXTRA_CHARS[zoom-right]}"
-if $IS_MAC || $IS_ARCH; then
+if is-os arch mac; then
   TERMINAL_HAS_SUPPORT_FOR_2W_CHARS=true
 elif [[ -z $TERMINAL_HAS_SUPPORT_FOR_2W_CHARS ]]; then
   TERMINAL_HAS_SUPPORT_FOR_2W_CHARS=true
-  if [[ "$(echo -en "🔍" | { $IS_MAC && gwc -L || wc -L; })" != "2" ]]; then
+  if [[ "$(echo -en "🔍" | { is-os mac && gwc -L || wc -L; })" != "2" ]]; then
     TERMINAL_HAS_SUPPORT_FOR_2W_CHARS=false
   fi
 fi

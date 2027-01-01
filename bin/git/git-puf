@@ -76,10 +76,10 @@ done # }}}
 if $subm && [[ $(git rev-parse --show-toplevel) == "$SCRIPT_PATH" ]]; then # {{{
   shopt -s nullglob
   for p in $PROFILES_PATH/*; do
-    p=$(readlink -f $p)
-    [[ $p == $SCRIPT_PATH/* ]] || continue
+    p="$(readlink -f "$p")"
+    [[ -e "$p"/.git ]] || continue
     (
-      cd $p
+      cd "$p"
       remote=$(git rev-parse --abbrev-ref --symbolic-full-name @{u} 2>/dev/null)
       remote=${remote%%/*}
       branch=$(git rev-parse --abbrev-ref HEAD)

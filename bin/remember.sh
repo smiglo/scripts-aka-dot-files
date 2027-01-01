@@ -299,7 +299,7 @@ remember() { # {{{
     if $do_use_file && [[ -e $file ]]; then
       mv "$file" "${file}-$(command date +"$DATE_FMT").bck"
       local to_rem=
-      $IS_MAC \
+      is-os mac \
         && to_rem="$(ls ${file}-*.bck | /usr/bin/tail -r | sed "1,${keep_n_bck_files} d")" \
         || to_rem="$(ls ${file}-*.bck | head -n -$keep_n_bck_files)" 
       [[ ! -z "$to_rem" ]] && rm $to_rem
@@ -425,7 +425,7 @@ remember() { # {{{
       if $do_use_file && [[ -e $file ]]; then
         mv "$file" "${file}-$(command date +"$DATE_FMT").bck"
         local to_rem=
-        $IS_MAC \
+        is-os mac \
           && to_rem="$(ls ${file}-*.bck | /usr/bin/tail -r | sed "1,${keep_n_bck_files} d")" \
           || to_rem="$(ls ${file}-*.bck | head -n -$keep_n_bck_files)" 
         [[ ! -z "$to_rem" ]] && rm $to_rem

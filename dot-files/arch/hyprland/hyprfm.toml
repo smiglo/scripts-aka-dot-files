@@ -14,8 +14,8 @@ icon_size_list = 16
 radius_large = 12
 radius_medium = 8
 radius_small = 4
-transparency_enabled = true
-transparency_level = 1.0
+transparency_enabled = false
+transparency_level = 0.01
 
 [bookmarks]
 paths = [ '~/Documents', '~/w', '~/env' ]
@@ -34,6 +34,7 @@ hidden_last = false
 icon_theme = 'Papirus-Dark'
 light_theme = 'catppuccin-latte'
 remember_sort_per_folder = true
+restore_tabs = true
 right_click_to_edit_path = true
 show_hidden = false
 single_click = false

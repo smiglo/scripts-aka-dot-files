@@ -87,7 +87,7 @@ if $BASHRC_COMPLETION_FULL; then # {{{
       a_file="$(realpath "$a_file")"
       [[ -f $a_file && -x $a_file ]] || continue
       case $a_file in
-      $RUNTIME_PATH/bin/* | $SCRIPT_PATH/*);;
+      $RUNTIME_PATH/bin/* | $SCRIPT_PATH/bin/* | $ENV_PATH/profiles/*/bin/*);;
       $BIN_PATH/*.sh);;
       *) continue
       esac

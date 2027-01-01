@@ -63,7 +63,7 @@ grep-wrapper() { # @@ # {{{
     esac
   fi # }}}
   export GREP_COLORS
-  if $IS_MAC; then
+  if is-os mac; then
     grep --version | head -n1 | grep -q 'GNU' || export GREP_COLOR=${GREP_COLORS/mt=}
   fi
   case $cmd in

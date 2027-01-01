@@ -17,15 +17,15 @@ psgrep() { # @@ # {{{
       echo "query"; tty | sed 's|/dev/||';;
     *)
       echo "-a -o -K -k -P -s -k9 -K9 -f -1 -p -F -l --loop --list --fzf -q ."
-      ! $IS_MAC && echo "-t --tree"
+      is-os linux && echo "-t --tree"
       local params="xh -o pid,ppid,cmd"
-      $IS_MAC && params="x -o pid=,ppid=,command="
+      is-os mac && params="x -o pid=,ppid=,command="
       local thisPid="$$"
       local list="$(export COLUMNS=999; ps $params)"
       list="$(echo "$list" | command grep -v "$thisPid")"
       list="$(echo "$list" | awk '{print $3,$4}' | sed -e '/^-bash/d' -e 's,^\(/.*/\)\?\(bash\|sh\)\s\+,,' | awk '{print $1}' | sed 's|^/.*/||' | sort -u)"
       list="$(echo "$list" | sed 's/[^a-zA-Z0-9_.-]//g')"
-      $IS_MAC && list="$(echo "$list" | command grep -v "^[A-Z]\|com\.")"
+      is-os mac && list="$(echo "$list" | command grep -v "^[A-Z]\|com\.")"
       [[ ! -z $PSGREP_EXCLUDE ]] && list="$(echo "$list" | grep -v -E "$PSGREP_EXCLUDE")"
       echo "$list" | grep -v "psgrep\.sh"
       echo "PHRASE";;
@@ -34,7 +34,7 @@ psgrep() { # @@ # {{{
   fi # }}}
   local phrase= i= mode='all' process= psParams="xh" psColumns="-o pid,ppid,start,tty,cmd" sigkill="-3" useFzf= listAfterKill=${PSGREP_LIST_AFTER_K:-true} fullPath=false isStdout=true printPidOnly=false loop=
   local query=
-  $IS_MAC && psParams="x" && psColumns="-o pid=,ppid=,start=,tty=,command="
+  is-os mac && psParams="x" && psColumns="-o pid=,ppid=,start=,tty=,command="
   [[ -z $1 ]] && loop=true || loop=false
   [[ -t 1 ]] || isStdout=false
   while [[ ! -z $1 ]]; do # {{{
@@ -58,7 +58,7 @@ psgrep() { # @@ # {{{
       *) [[ $2 =~ ^-[0-9]+$ ]] && sigkill=$2 && shift;;
       esac;; # }}}
     -t | --tree) # {{{
-      $IS_MAC && eval $(die "tree not supported on OS/X")
+      is-os mac && eval $(die "tree not supported on OS/X")
       ps $psParams --forest | { if is-installed grcat; then grcat conf.ps; else /bin/cat -; fi; }
       return;; # }}}
     -s)   listAfterKill=false;;

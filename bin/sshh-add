@@ -162,6 +162,7 @@ _sshh-add() { # @@ # {{{
   local key= keys= k= params=
   keyName() { # {{{
     local key=$1
+    [[ -f $key && -f ${key%.pub} ]] || return 1
     key=${key%.pub}; key=${key#id_}
     echo "$key"
   } # }}}
@@ -170,41 +171,29 @@ _sshh-add() { # @@ # {{{
     keys="$(ls *.pub 2>/dev/null)"
     if [[ ! -z $keys ]]; then
       for key in $keys; do
-        key=${key/.pub}
-        key=${key#id_}
-        ret+=" $key"
+        ret+=" $(keyname "$key")"
       done
     fi
     if [[ -e $key_location ]]; then
-      ret+=" $(cd $key_location; find -L . -name '*.pub' | cut -c3- | while read key; do echo "$(keyName $key)"; done)"
+      ret+=" $(cd "$key_location"; find -L . -name '*.pub' | cut -c3- | while read key; do echo "$(keyName "$key")"; done)"
     fi
     if [[ -e $HOME/.ssh ]]; then
       shopt -s nullglob
       for kDir in $HOME/.ssh/keys-*; do
         [[ -d $kDir || -h $kDir ]] || continue
-        ret+=" $(cd $kDir; find -L . -name '*.pub' | cut -c3- | while read key; do echo "${kDir##*/keys-}/$(keyName $key)"; done)"
+        ret+=" $(cd "$kDir"; find -L . -name '*.pub' | cut -c3- | while read key; do echo "${kDir##*/keys-}/$(keyName "$key")"; done)"
       done
     fi
-    ret+=" $(ssh-add --help 2>&1 | grep  ^"  -" | cut -d' ' -f3)"
     if [[ $cur == -* ]]; then
       ret+=" --lock -v --keys --tmux-lock --tmux-unlock"
       ret+=" -l -d -D"
     fi
-    echo $ret
+    echo "$ret"
     return 0
   fi # }}}
   local params=$@
   if [[ -z $params ]]; then # {{{
-    keys="$(find -L $key_location -maxdepth 1 -not -name '*_pwd*' -name '*.pub')"
-    if [[ ! -z $keys ]]; then
-      params="--keys "
-      for key in $keys; do
-        key=${key/.pub}
-        [[ -e $key ]] && params+="${key/$key_location\/} "
-      done
-    else
-      params="--keys $SSH_KEYS"
-    fi
+    params="--keys $SSH_KEYS"
   fi # }}}
   set -- $params
   params="$SSHH_ADD_PARAMS"
@@ -224,15 +213,21 @@ _sshh-add() { # @@ # {{{
       return 0;; # }}}
     -l | -d | -D) ssh-add $1; return;;
     -v) echormf +;;
-    --keys) shift; break;;
+    --keys) shift; [[ $1 == "-" ]] && shift; break;;
     -*) params+=" $1";;
     *) break;;
     esac # }}}
     shift
   done # }}}
-  declare -A no_dups
-  for k in $@; do no_dups[$k]=1; done; shift $#
-  for k in ${!no_dups[@]}; do # {{{
+  declare -A keys=()
+  if (( $# )); then
+    for k in $@; do keys[$k]=1; done; shift $#
+  fi
+  for k in $key_location/*.pub; do
+    [[ -f $k && -f ${k%.pub} ]] || continue
+    keys[$(keyName $k)]=1
+  done
+  for k in ${!keys[@]}; do # {{{
     [[ $k == -* ]] && continue
     key=$k
     local path=
@@ -290,4 +285,3 @@ _sshh-add() { # @@ # {{{
   return 0
 } # }}}
 _sshh-add "$@"
-

@@ -16,6 +16,7 @@ Session*.vim
 *.out
 *.o
 *.pyc
+*.rej
 *.secrets
 *.secrets.*
 *.swo

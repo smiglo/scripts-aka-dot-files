@@ -25,30 +25,17 @@ export BASH_PATH="$ENV_PATH/scripts/bash"
 # os-kind # {{{
 if [[ -z $OS_KIND ]]; then
   export OS_KIND="unknown"
-  export IS_MAC=false
-  export IS_ARCH=false
-  export IS_DOCKER=false
-  export IS_WSL=false
-  export IS_VIRTUAL_OS=false
-  export IS_VSCODE=false
   if [[ $OSTYPE == darwin* ]]; then # {{{
-    OS_KIND="mac"
-    IS_MAC=true # }}}
+    OS_KIND="mac" # }}}
   elif [[ -e /etc/os-release ]]; then # {{{
     OS_KIND=$(source /etc/os-release; echo $ID)
-    case $OS_KIND in
-    arch) IS_ARCH=true;;
-    esac
-    if [[ -e /.dockerenv ]]; then # {{{
-      IS_VIRTUAL_OS=true
-      [[ -e /home/host ]] && IS_DOCKER=true && export HOST="/home/host" # }}}
-    elif which clip.exe >/dev/null 2>&1; then # {{{
-      IS_VIRTUAL_OS=true
-      IS_WSL=true
-    fi # }}}
+  else
+    echoe "cannot set OS_KIND"
   fi # }}}
-  if [[ $TERM_PROGRAM == "vscode" ]]; then # {{{
-    export IS_VSCODE=true
+  if is-os docker; then # {{{
+    export HOST="/home/host"
+  fi # }}}
+  if is-os vscode; then # {{{
     [[ $ENV_SNAPSHOT == *.main ]] && unset ENV_SNAPSHOT
   fi # }}}
 fi # }}}
@@ -56,7 +43,7 @@ fi # }}}
 export ENV_SNAPSHOT_PRE="$MEM_KEEP/snapshot"
 (( UID )) || ENV_SNAPSHOT_PRE+="-root"
 if [[ -z $ENV_SNAPSHOT || $ENV_SNAPSHOT == *.main ]]; then # {{{
-  if $IS_VSCODE; then
+  if is-os vscode; then
     export ENV_SNAPSHOT="$ENV_SNAPSHOT_PRE.vscode"
   elif [[ -n $TMUX ]]; then
     if ! ${TMUX_POPUP:-false}; then
@@ -71,7 +58,7 @@ if [[ -z $ENV_SNAPSHOT || $ENV_SNAPSHOT == *.main ]]; then # {{{
     if $BASHRC_FULL_START && [[ -e $ENV_SNAPSHOT && -e /usr/bin/stat ]]; then # {{{
       bootTime="$(date +%s -d "$(who -b | awk '{print $3, $4}')")"
       envTime=
-      if $IS_MAC; then
+      if is-os mac; then
         envTime="$(/usr/bin/stat -f %B $ENV_SNAPSHOT)"
       else
         envTime="$(/usr/bin/stat -c %W $ENV_SNAPSHOT)"
@@ -237,6 +224,13 @@ export BASH_UPDATE_REPOS="$ENV_PATH/scripts $ENV_PATH/vim"
 export BASH_UPDATE_TIME="$((1*18*60*60))"
 export GIT_REPOS="$BASH_UPDATE_REPOS $ENV_PATH/info"
 [[ -e $RUNTIME_PATH/.git ]] && GIT_REPOS+=" $RUNTIME_PATH"
+GIT_REPOS+="$(
+  shopt -s nullglob
+  for p in $PROFILES_PATH/*; do
+    p="$(readlink -f "$p")"
+    [[ -e "$p"/.git ]] || continue
+    echo "$p"
+  done)"
 export CD_LAST_DIRS=( "$PWD" )
 # }}}
 # }}}

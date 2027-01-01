@@ -99,7 +99,7 @@ _set-title() { # {{{
   local dbg=false
   [[ $1 == '--dbg' ]] && shift && dbg=true && set -xv
   [[ -n $TMUX ]] && type tmux >/dev/null 2>&1 && isTMUX=true
-  ${TMUX_POPUP:-false} && return 0
+  $TMUX_POPUP && return 0
   while [[ ! -z $1 ]]; do # {{{
     case $1 in
     --pwd=*)           pwdGetter=${1/--pwd=};;

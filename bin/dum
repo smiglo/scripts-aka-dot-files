@@ -4,7 +4,7 @@
 dum() { # @@ # {{{
   if [[ $1 == @@ ]]; then # {{{
     local ret=
-    if $IS_MAC; then # {{{
+    if is-os mac; then # {{{
       local i=
       for i in $(mount | awk '/\/Volumes\// { print $3 }'); do
         [[ $i == *MobileBackups ]] && continue
@@ -23,7 +23,7 @@ dum() { # @@ # {{{
   fi # }}}
   case $1 in
   '' | -a | --all)
-    ! $IS_MAC || return
+    is-os linux || return
     local p=
     case $1 in -a | --all) p="-t -1";; esac
     set -- $(get-file-list $p "/media/$USER/*")
@@ -33,7 +33,7 @@ dum() { # @@ # {{{
   for src; do
     [[ ! -e $src ]] && echoe -w "Mountpoint does not exist [$src]" && return 1
     progress --mark --msg "Unmounting $src" --dots --delay 0.1
-    if $IS_MAC; then # {{{
+    if is-os mac; then # {{{
       if [[ $src == /dev/* ]]; then
         diskutil unmountDisk $src >/dev/null && diskutil eject $src >/dev/null
       elif [[ $src == /Volumes/* ]]; then

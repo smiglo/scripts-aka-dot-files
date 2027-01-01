@@ -198,6 +198,7 @@ hl.bind("Print", hl.dsp.exec_cmd("~/.config/hypr/scripts/screenshot.sh"))
 
 hl.bind(mainMod .. " + UP", hl.dsp.window.fullscreen({ mode = "maximized" }))
 hl.bind(mainMod .. " + F12", hl.dsp.window.fullscreen({ mode = "fullscreen"}))
+hl.bind(mainMod .. " + CTRL + SHIFT + F12", hl.dsp.exec_cmd('hyprmoncfg apply --confirm-timeout 0 default'))
 
 hl.bind(mainMod .. " + H", hl.dsp.focus({ direction = "left" }))
 hl.bind(mainMod .. " + L", hl.dsp.focus({ direction = "right" }))

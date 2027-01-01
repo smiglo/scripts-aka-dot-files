@@ -271,7 +271,7 @@ compl-canonicalize() { # {{{
     esac; shift
   done # }}}
   is-installed --which getopt || { echo "$argsOrig"; eval "$(die -s=!$(( verbose >= 1 )) 0 "err: not getopt")"; }
-  if $IS_MAC && [[ $(which getopt) == /usr/bin/getopt ]]; then
+  if is-os mac && [[ $(which getopt) == /usr/bin/getopt ]]; then
     echo "$argsOrig"
     eval "$(die -s=!$(( verbose >= 1 )) 0 "err: not gnu-getopt")"
   fi

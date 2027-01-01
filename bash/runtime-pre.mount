@@ -14,7 +14,7 @@ if $BASHRC_FULL_START || [[ $1 == '-f' ]]; then
   [[ -e $RUNTIME_PATH/runtime-pre.cfg ]] && source $RUNTIME_PATH/runtime-pre.cfg
   if ${RUNTIME_MOUNT_DO_MOUNT:-true} && [[ ( ! -n $TMUX || $1 == '-f' ) ]]; then
     mounts_default=".tmp/.mem $BASHRC_RUNTIME_PATH"
-    $IS_VIRTUAL_OS || mounts_default+=" Desktop/mem"
+    is-os virt || mounts_default+=" Desktop/mem"
     case $OS_KIND,${RUNTIME_MOUNT_MAC_USE_RAMFS:-true} in
     mac,true) # {{{
       mountSrc="$HOME/.tmp/.memFS"
@@ -51,7 +51,7 @@ if $BASHRC_FULL_START || [[ $1 == '-f' ]]; then
       fi;; # }}}
     *) # {{{
       user_id="$UID"
-      if ! $IS_DOCKER; then # {{{
+      if ! is-os docker; then # {{{
         [[ -z $mountSrc ]] && mountSrc="/run/user/$user_id"
         [[ -z $RUNTIME_MOUNT_USE_MOUNT ]] && RUNTIME_MOUNT_USE_MOUNT=true # }}}
       else # {{{
@@ -60,7 +60,7 @@ if $BASHRC_FULL_START || [[ $1 == '-f' ]]; then
       fi # }}}
       [[ -e $mountSrc  ]] || eval $(die runtime-pre.mount "Mount-Src ($mountSrc) does not exist")
       mount_p="bind"
-      $IS_MAC || $IS_VIRTUAL_OS || mount_p+=",x-gvfs-hide"
+      is-os mac virt || mount_p+=",x-gvfs-hide"
       ts="mount.ts"
       for aDir in ${RUNTIME_MOUNT_MEM_DIRS:-$mounts_default}; do # {{{
         aDir="${aDir/$HOME\/}"

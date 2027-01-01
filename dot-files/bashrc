@@ -146,10 +146,11 @@ if [[ -z $BASH_ESSENTIALS_PATH ]]; then
   export BASH_ESSENTIALS_PATH=$(readlink -f $HOME/.bashrc)
   export BASH_ESSENTIALS_PATH="${BASH_ESSENTIALS_PATH%%/scripts/*}/scripts/bash"
 fi
+source "$BASH_ESSENTIALS_PATH/essentials" ""
 source "$BASH_ESSENTIALS_PATH/runtime.basic" ""
 $BASHRC_PROFILER && time-measure -v bashrc_step --msg 'basic'
 export RCSTUFF_IN_BASHRC=true
-bashEssentialsAlways="completion.basic colors essentials"
+bashEssentialsAlways="completion.basic colors"
 [[ -e $HOME/.runtime/essentials.bash ]] && source $HOME/.runtime/essentials.bash ""
 [[ -e $BASH_ESSENTIALS_PATH/essentials.bash ]] && source $BASH_ESSENTIALS_PATH/essentials.bash ""
 for profi in $bashEssentialsAlways; do
@@ -188,7 +189,7 @@ elif $BASHRC_USE_FAST_ENV; then # {{{
       esac
     fi
     env-snapshot sync
-    if ${BASHRC_ATTACH_ON_SSH:-true} && [[ -n $SSH_CONNECTION ]] && ( [[ ! -n $TMUX ]] && tmux has-session >/dev/null 2>&1) && ! $IS_VSCODE; then
+    if ${BASHRC_ATTACH_ON_SSH:-true} && [[ -n $SSH_CONNECTION ]] && ( [[ ! -n $TMUX ]] && tmux has-session >/dev/null 2>&1) && ! is-os vscode; then
       if ! ip addr | grep -qF "inet ${SSH_CONNECTION%% *}/"; then
         eval $(__bashrc_exit --for-attach)
         doAttach=true
@@ -262,7 +263,7 @@ export PATH="${PATH//:.:/:}"
 export PATH="${PATH//::/:}"
 export PATH="${PATH%:}"
 export PATH="$(remove-dups ".:$PATH")"
-$IS_WSL && export PATH="$(printf "%s" "$PATH" | awk -v RS=':' -v ORS=':' '!/\/mnt/ {print}')"
+is-os wsl && export PATH="$(printf "%s" "$PATH" | awk -v RS=':' -v ORS=':' '!/\/mnt/ {print}')"
 export HISTIGNORE="$(remove-dups "$HISTIGNORE")"
 export PHISTORY_IGNORED_COMMANDS="$(remove-dups "$PHISTORY_IGNORED_COMMANDS")"
 # }}}
@@ -303,7 +304,7 @@ if [[ ! "$(tty)" =~ ^/dev/tty[0-9]+$ ]]; then
       if [[ ! -n $TMUX ]]; then
         # Set up ssh-agent # {{{
         if [[ $BASH_EXTRA_FEATURES == *ssh-agent* ]] && isStartAllowed 'ssh'; then
-          if ! $IS_VSCODE; then
+          if ! is-os vscode; then
             if [[ -n "$SSH_CLIENT" ]]; then
               [[ $(who | command grep -v "(:" | sort -k5,5 -u | wc -l) == 0 ]] && unset SSH_CLIENT SSH_TTY
             fi
@@ -316,11 +317,11 @@ if [[ ! "$(tty)" =~ ^/dev/tty[0-9]+$ ]]; then
             source $SCRIPT_PATH/bin/fix-ssh-agent.sh fix
           fi
         fi # }}}
-        $ENV_SCRIPTS/tmux/tm.sh --monitors
+        $SCRIPT_PATH/bin/tmux/tm.sh --monitors
         # Start TMUX # {{{
         if ${BASHRC_START_TMUX:-true}; then
           # Start tmux if not started or not attached # {{{
-          if [[ $BASH_EXTRA_FEATURES == *tmux-startup* ]] && isStartAllowed 'tmux' && ! $IS_VSCODE && ! $RCSTUFF_FORCE; then
+          if [[ $BASH_EXTRA_FEATURES == *tmux-startup* ]] && isStartAllowed 'tmux' && ! is-os vscode && ! $RCSTUFF_FORCE; then
             if ${BASHRC_ATTACH_ON_SSH:-true} && [[ -n $SSH_CONNECTION ]] && ( [[ ! -n $TMUX ]] && tmux has-session >/dev/null 2>&1); then
               if ! ip addr | grep -qF "inet ${SSH_CONNECTION%% *}/"; then
                 eval $(__bashrc_exit --for-attach)
@@ -343,7 +344,7 @@ if [[ ! "$(tty)" =~ ^/dev/tty[0-9]+$ ]]; then
               fi
             elif ! tmux ls 2>/dev/null | command grep -q "attached"; then
               unset $(echo "${!RCSTUFF_*}" | tr ' ' '\n' | command grep "_INSTALLED$" | xargs) RCSTUFF_BASHRC_INSTALLING isStartAllowed RCSTUFF_FORCE
-              if (( LINES < 35 || COLUMNS < 100 )) && ${BASHRC_TMUX_WAIT_TO_MAXIMIXE:-true} && $BASHRC_FULL_START && ! $IS_DOCKER && [[ -z $SSH_CONNECTION ]]; then
+              if (( LINES < 35 || COLUMNS < 100 )) && ${BASHRC_TMUX_WAIT_TO_MAXIMIXE:-true} && $BASHRC_FULL_START && ! is-os docker && [[ -z $SSH_CONNECTION ]]; then
                 read -t ${BASHRC_TMUX_WAIT_TO_MAXIMIXE_TIMEOUT:-2} -s -n1 -p  "Sleeping for a while to give time to maxime window" >&2 </dev/tty
                 echo >&2
               fi
@@ -351,7 +352,7 @@ if [[ ! "$(tty)" =~ ^/dev/tty[0-9]+$ ]]; then
               eval $(__bashrc_exit --nr --keep)
               export BASHRC_PLAIN_INSTALL=false
               progress --clean
-              $SCRIPT_PATH/bin/tmux-startup.sh --lock
+              $SCRIPT_PATH/bin/tmux/tmux-startup.sh --lock
               eval $(__bashrc_exit --for-attach)
               tmux attach $TMUX_LAST_SESSION
               return 0

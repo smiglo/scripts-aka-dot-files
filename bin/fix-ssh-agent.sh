@@ -44,7 +44,7 @@ start-agent() { # {{{
   [[ $err == 0 ]] || { rm -f $SSH_ENV; eval $(die $err "Failed to start ssh-agent ($err)"); }
   chmod 600 $SSH_ENV
   source $SSH_ENV
-  [[ ! -z $SSH_KEYS ]] && sshh-add --keys $SSH_KEYS
+  sshh-add --keys "${SSH_KEYS:--}"
   return 0
 } # }}}
 start-if-needed() { # {{{

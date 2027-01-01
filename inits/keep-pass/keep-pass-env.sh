@@ -26,7 +26,7 @@ case $1 in
       [[ $j == $v ]] && v="" || v="${v#* :: }"
       [[ -z $v && $i =~ -([^-]+)$ ]] && j+="${pwdSuff[${BASH_REMATCH[1]}]}"
       if [[ -t 1 ]]; then
-        echo -en "$j" | xclip --put
+        echo -en "$j" | xclip --put -S
         ${PP_FORCE_XCLIP_KILL:-false} && killall -9 xclip
         if [[ -n $v || ! $list =~ \ ?$i$ ]]; then
           read -s -p "copied ($i$([[ -n $v || $cnt -gt 1 ]] && echo "/$cnt")), press a key"; echo
